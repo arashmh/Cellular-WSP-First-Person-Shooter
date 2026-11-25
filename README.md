@@ -9,7 +9,7 @@ ibiLAB · Luleå University of Technology
 
 [🌐 **Online demo**](https://cellular-wsp-first-person-shooter.onrender.com) &nbsp;·&nbsp;
 [📄 **Article**](https://comp-minds-research.onrender.com/fps/fps.html) &nbsp;·&nbsp;
-[🧠 **Network view**](viz/) &nbsp;·&nbsp;
+[🧠 **Network view**](https://cellular-wsp-first-person-shooter.onrender.com/viz/) &nbsp;·&nbsp;
 [📝 **Citation**](#-citation)
 
 </div>
