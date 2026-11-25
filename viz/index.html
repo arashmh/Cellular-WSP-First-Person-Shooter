@@ -130,6 +130,8 @@
   #info .cmp .more { color: var(--dim); font-size: 10px; margin-top: 4px; }
   @keyframes infoIn { from { opacity: 0; } } #infoBody.anim { animation: infoIn .3s ease; }
   @media (max-width: 900px) { #left { width: 200px; } #bar { left: 232px; } #info { width: 260px; } header p { display: none; } }
+  #info { display: none !important; }     /* no inspector: the hover boxes carry the details */
+  @media (max-width: 1399px) { #fullView, #bFull, #fullBtn { top: 60px !important; } }     /* narrower windows: "Back to Overview" below the header row, clear of its buttons */
 </style>
 </head>
 <body>
@@ -138,7 +140,7 @@
 <div id="stage"></div>
 <div id="labels"></div>
 <canvas id="afilt"></canvas>
-<button id="fullBtn" title="fly back to the full view (Esc, or click empty space)">⤢ full view</button>
+<button id="fullBtn" title="fly back to the overview (Esc, or click empty space)">⤢ Back to Overview</button>
 <header>
   <h1>First-person shooter · inside one cell</h1><a class="demo" href="../fps/" target="_blank" rel="noopener">play the game ↗</a><button id="themeBtn" title="light / dark mode">☀</button>
   <p id="sub">loading the model …</p>
@@ -179,7 +181,7 @@ try { if (localStorage.getItem("caviz.v2.panelCollapsed") !== "0") { document.do
     <span class="sw" style="background:#3a2a22"></span>tap outside the sheet (zero pad) &nbsp;<span class="sw" style="background:#121315;outline:1px solid #25272b"></span>tap no weight reads<br>
     <span class="sw" style="background:var(--src)"></span>source flow: the focused cell and its neighbourhood into the perception patch<br>
     <span class="sw" style="background:var(--wb)"></span>write-back flow: the new state back onto the cell, and on to the neighbours that read it next step<br>
-    click a node: cinematic zoom to it · click empty space, Esc or ⤢ full view: back<br>
+    click a node: cinematic zoom to it · click empty space, Esc or ⤢ Back to Overview: fly back<br>
     small dots: unused L1 units (no outgoing weights) and channels with no update weights
   </div>
 </div>
@@ -1478,7 +1480,7 @@ for (const r of Object.values(REGIONS)) { r.y0 = -PANEL_TOP - 1.0; r.y1 = PANEL_
 // tour framings: fit a region of the pipeline into the unobstructed rect (right of the side panel, above the bar, left of the info panel)
 function frameBox(b) {
   const W = innerWidth, H = innerHeight, l = $('left').getBoundingClientRect(), bar = $('bar').getBoundingClientRect(), info = $('info');
-  const infoW = $('infoBody').innerHTML && !info.classList.contains('min') ? info.getBoundingClientRect().width + 14 : 0;
+  const infoW = 0;     // no inspector panel
   let x0 = Math.max(0, l.right || 0) + 12, x1 = W - 16 - infoW, y0 = 50, y1 = (bar.top || H) - 8;
   if (x1 - x0 < W * 0.3) { x0 = 0; x1 = W; }
   const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
