@@ -18,6 +18,9 @@ ibiLAB · Luleå University of Technology
 
 An AI agent (Claude Fable 5.2, in Claude Code) programmed the weights of a neural cellular automaton directly in weight space, with no training, no data and no gradient descent, and the automaton is a playable first-person shooter. Walk down a shaded corridor, step up to a door and watch it open, turn to face a red enemy that is coming for you, and shoot before it bites. Everything you see and everything that happens is computed by one small network of **3,207 non-zero numbers**, run identically in each of the **3,584 cells** of a 64 × 56 sheet: the game rules and the 3D picture alike. The page writes seven key bits into every cell and copies three colour channels to the canvas; it has no player position, no map, no collision test and no renderer. The rule has the usual neural-cellular-automaton shape (a 3 × 3 convolution, a ReLU, a 1 × 1 layer, another ReLU and a final 1 × 1 layer added to the cell's state) plus one 3 × 3 kernel dilated by four cells, so that news can cross the sheet quickly.
 
+<p align="center"><img src="assets/fps-network-tour.gif" width="100%" alt="Tour of the 3D network view: one cell's network, unit by unit, while the game is played"><br>
+<sub><b>Inside one cell.</b> The 3D network view: every unit and weight of the cell's rule, animated while the game is played. <a href="assets/fps-network-tour.mp4">MP4</a></sub></p>
+
 ## ✨ Key results
 
 | | |
