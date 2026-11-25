@@ -1,0 +1,1837 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First-person shooter · inside one cell</title>
+<style>
+  :root { --bg: #0c0d0f; --ink: #d9d6cf; --dim: #6f6d68; --line: #25272b; --panel: rgba(12,13,15,.88);
+          --pos: #d9a25f; --neg: #5f9fd9; --lblbg: rgba(12,13,15,.88); --lblbg2: rgba(12,13,15,.7); --tipbg: rgba(14,15,18,0.96);
+          --sub: #a9a6a0; --sub2: #8d8a84; --on: #1a1c20; --fbg: #141619; --modal: rgba(12,13,15,.96); --wb: #39e6b0; --src: #ff5ea8; --pad: #b9846a; }
+  body.light { --bg: #f6f4ef; --ink: #1d1d1b; --dim: #6b6862; --line: #d8d4cc; --panel: rgba(246,244,239,.92); --pos: #b8660b; --neg: #1f5fa8;
+          --lblbg: rgba(246,244,239,.9); --lblbg2: rgba(246,244,239,.78); --tipbg: rgba(250,248,243,0.97); --sub: #4f4c47; --sub2: #6b6862; --on: #e6e2da;
+          --fbg: #ebe8e1; --modal: rgba(246,244,239,.98); --wb: #0a9e74; --src: #c8106a; --pad: #9a5a3c; }
+  * { box-sizing: border-box; }
+  html { background: var(--bg); }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink);
+               font: 12px/1.5 ui-monospace, "SF Mono", Menlo, Consolas, monospace; }
+  #stage { position: fixed; inset: 0; z-index: 1; }
+  #stage canvas { display: block; outline: none; }
+  #labels, #heads { position: fixed; inset: 0; pointer-events: none; }
+  #heads { z-index: 0; } #labels { z-index: 2; }   /* headers (box + text) under the transparent canvas; group labels above */
+  #fullBtn { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); z-index: 5; display: none; background: var(--panel); border: 1px solid var(--ink);
+             border-radius: 4px; padding: 4px 12px; letter-spacing: .08em; }
+  #fullBtn.on { display: block; }
+  #themeBtn { margin-left: 12px; padding: 1px 7px; font-size: 12px; }
+  .i3 { margin: 4px 0 6px; } .i3 div { margin: 0 0 5px; } .i3 i { display: block; font-style: normal; font-weight: 700; color: var(--ink); }
+  #tip, #info { background: var(--tipbg) !important; border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.28); line-height: 1.45; }
+  #tip { padding: 10px 12px !important; } #infoBody { padding: 6px 0 0; } #tip .val { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--line); }
+  button, select { font: inherit; color: var(--ink); background: transparent; border: 1px solid var(--line); padding: 3px 8px;
+                   cursor: pointer; border-radius: 0; }
+  button:hover, select:hover { border-color: var(--dim); }
+  button.on { border-color: var(--ink); background: var(--on); }
+  button.dis, input.dis, span.dis { opacity: .35; cursor: not-allowed; pointer-events: none; color: var(--dim); }
+  button.dis:hover { border-color: var(--line); }
+  h1 { font-size: 12px; font-weight: 400; letter-spacing: .32em; text-transform: uppercase; margin: 0; display: inline; }
+  h2 { font-size: 10px; font-weight: 400; letter-spacing: .22em; text-transform: uppercase; color: var(--dim); margin: 14px 0 6px; }
+  a { color: var(--dim); text-decoration: none; } a:hover { color: var(--ink); }
+  header { position: fixed; top: 14px; left: 18px; right: 360px; z-index: 3; pointer-events: none; }
+  header > * { pointer-events: auto; }
+  header .demo { margin-left: 18px; font-size: 11px; letter-spacing: .08em; }
+  header p { margin: 4px 0 0; color: var(--dim); font-size: 11px; }
+  .panel { position: fixed; z-index: 3; background: var(--panel); border: 1px solid var(--line); padding: 4px 12px 12px; }
+  #left { top: 62px; left: 18px; bottom: 12px; width: 236px; overflow-y: auto; transition: transform .3s ease; scrollbar-width: thin; scrollbar-color: #3a3d42 transparent; }
+  #left::-webkit-scrollbar { width: 6px; } #left::-webkit-scrollbar-thumb { background: #3a3d42; }
+  #info { top: 14px; right: 14px; width: 330px; max-height: calc(100vh - 150px); overflow-y: auto; font-size: 11px; }
+  #info { padding-top: 4px; transition: width .3s ease; } #info.min { width: 120px; overflow: hidden; }
+  #infoHead { cursor: pointer; color: var(--dim); letter-spacing: .18em; text-transform: uppercase; font-size: 10px; padding: 2px 0 4px; }
+  #infoBody { transition: max-height .3s ease, opacity .3s ease; max-height: 80vh; } #info.min #infoBody { max-height: 0; opacity: 0; overflow: hidden; }
+  #info .k { color: var(--dim); } #info table { border-collapse: collapse; width: 100%; }
+  #info td { padding: 0 4px 0 0; white-space: nowrap; } #info td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  #info table.kern { width: auto; display: inline-table; margin: 2px 6px 4px 0; border-collapse: separate; border-spacing: 1px; }
+  #info table.kern td { width: 34px; height: 18px; text-align: center; font-size: 9.5px; border: 1px solid var(--line); padding: 0; }
+  #info table.kern td.z { background: transparent; color: #3a3d42; }
+  #info table.kern caption { caption-side: top; text-align: left; color: var(--dim); font-size: 9.5px; }
+  #info .bar { height: 7px; display: inline-block; vertical-align: middle; }
+  #info .f { color: var(--ink); background: var(--fbg); padding: 4px 6px; margin: 4px 0; word-break: break-word; }
+  #info .x { float: right; cursor: pointer; color: var(--dim); }
+  .tools { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 4px; }
+  #status { font-size: 11px; line-height: 1.6; } #status b { font-weight: 400; color: var(--ink); } #status { color: var(--dim); }
+  #tours button { display: block; width: 100%; text-align: left; margin-bottom: 3px; }
+  .legend { color: var(--dim); font-size: 10.5px; line-height: 1.55; }
+  .sw { display: inline-block; width: 18px; height: 8px; margin-right: 6px; vertical-align: 0; }
+  .ramp { display: inline-block; width: 60px; height: 8px; margin: 0 4px; vertical-align: 0;
+          background: linear-gradient(90deg, var(--neg), var(--line) 50%, #6fa8c7); }
+  #bar { position: fixed; left: 268px; right: 14px; bottom: 12px; z-index: 3; transition: left .3s ease;   /* starts right of the side panel */
+         background: var(--panel); border: 1px solid var(--line); padding: 8px 12px; }
+  #bar .row { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #phases { display: flex; gap: 2px; margin-top: 8px; }
+  #phases button { flex: 1; padding: 2px 0; font-size: 10.5px; color: var(--dim); position: relative; overflow: hidden; }
+  #phases button.cur { color: var(--ink); border-color: var(--ink); }
+  #phases button i { position: absolute; left: 0; bottom: 0; height: 2px; background: var(--ink); width: 0; }
+  #caption { margin-top: 6px; min-height: 34px; color: var(--ink); font-size: 11.5px; }
+  #speed { width: 110px; accent-color: #8a877f; }
+  #speedLbl, #stepLbl { color: var(--dim); font-size: 11px; min-width: 88px; }
+  #speedLbl { flex-basis: 100%; }   /* the speed read-out always on its own line under the controls, as in the post's embedded frame: the row ends with the step and the throttle */
+  #tourCap { position: fixed; bottom: 130px; left: 50%; transform: translateX(-50%); z-index: 4; max-width: 600px; width: max-content; display: none;
+             background: var(--panel); border: 1px solid var(--dim); padding: 10px 14px; font-size: 11.5px; }
+  #tourCap b { letter-spacing: .18em; text-transform: uppercase; font-weight: 400; font-size: 10.5px; }
+  #tourCap .x { float: right; cursor: pointer; color: var(--dim); margin-left: 10px; }
+  #banner { position: fixed; top: 0; left: 0; right: 0; z-index: 9; background: #3a1414; color: #f0c8c8; padding: 8px 18px;
+            font-size: 11.5px; display: none; white-space: pre-wrap; }
+  #tip { position: fixed; z-index: 8; pointer-events: none; background: var(--tipbg); border: 1px solid var(--line); padding: 4px 8px;
+         font-size: 11px; line-height: 1.35; display: block; max-width: 320px; opacity: 0; transition: opacity .15s; left: -999px; top: -999px; }
+  #tip.on { opacity: 1; } #tip b { font-weight: 600; } #tip .src { color: var(--pos); } #tip .k { color: var(--dim); }
+  .lbl { font-size: 10px; color: var(--dim); white-space: nowrap; letter-spacing: .04em; pointer-events: auto; cursor: pointer;
+         padding: 0 2px; transition: color .2s; }
+  .lbl:hover { color: var(--ink); }
+  .lbl.layer { color: var(--ink); text-transform: uppercase; letter-spacing: .16em; font-size: 13px; text-align: center; cursor: zoom-in;
+               background: var(--lblbg); border: 1px solid var(--line); border-radius: 5px; padding: 4px 9px 5px; }
+  .lbl.layer:hover { border-color: var(--dim); }
+  .lbl.layer small { display: block; white-space: normal; text-transform: none; letter-spacing: .03em; color: var(--sub); font-size: 11px; max-width: 26ch; margin: 2px auto 0; }
+  .lbl.grp { background: var(--lblbg); text-shadow: 0 0 3px var(--bg), 0 0 2px var(--bg); padding: 0 3px; line-height: 1.25; }
+  .lbl.grp small { display: block; font-size: 9px; color: var(--sub2); }
+  .lbl.unit { font-size: 9.5px; color: var(--sub); background: var(--lblbg2); padding: 0 2px; }
+  .lbl.item { font-size: 9px; color: var(--sub2); }
+  .lbl.val { font-size: 8.5px; color: var(--sub); background: var(--lblbg2); padding: 0 1px; font-variant-numeric: tabular-nums; }
+  .lbl.pad { font-size: 9px; color: var(--pad); cursor: default; }
+  @keyframes lblIn { from { opacity: 0; } }
+  .lbl.fin { animation: lblIn .15s ease-out; }
+  #labels.ov .lbl.grp small, #labels.ov .lbl.pad { display: none; }
+  .collapsed #left { transform: translateX(calc(-100% - 24px)); }
+  .collapsed #bar { left: 14px; }
+  /* the code on GitHub: bottom-left of the scene, just above the transport bar (it moves with the bar), no border */
+  #gh { position: absolute; left: 2px; bottom: calc(100% + 10px); display: flex; align-items: center; gap: 7px; color: #fff; opacity: .85;
+        font-size: 11.5px; letter-spacing: .02em; text-decoration: none; white-space: nowrap; }
+  #gh:hover { opacity: 1; color: #fff; } #gh svg { width: 16px; height: 16px; flex: none; }
+  #tab { position: fixed; top: 62px; left: 226px; z-index: 6; padding: 3px 10px; font-size: 15px; line-height: 1; background: var(--on); border: 1px solid var(--dim); border-radius: 4px; transition: left .3s ease; }
+  .collapsed #tab { left: 18px; border-color: var(--ink); }
+  #eq { margin-top: 4px; color: var(--pos); font-size: 11px; min-height: 16px; font-variant-numeric: tabular-nums; }
+  #mat { position: fixed; inset: 8vh 10vw; z-index: 7; background: var(--modal); border: 1px solid var(--dim); border-radius: 6px; display: none; padding: 10px 14px; }
+  #mat .wrap { overflow: auto; position: absolute; inset: 40px 14px 12px; } #mat canvas { image-rendering: pixelated; transform-origin: 0 0; }
+  #afilt { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+  #fvBody { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+  #fvTitle b { font-weight: 400; color: var(--ink); }
+  .fc { flex: 0 0 auto; font-size: 10px; color: var(--dim); border: 1px solid var(--line); padding: 4px 6px; cursor: zoom-in; background: var(--lblbg2); }
+  .fc:hover { border-color: var(--dim); }
+  .fc .nm { color: var(--ink); white-space: nowrap; display: flex; gap: 8px; justify-content: space-between; } .fc .nm i { font-style: normal; color: var(--dim); }
+  .fc .ts { display: flex; flex-wrap: wrap; gap: 6px; margin: 3px 0; align-items: flex-start; }
+  .fc .tl { display: flex; flex-direction: column; align-items: flex-start; font-size: 8px; }
+  .fc .g3 { display: grid; grid-template-columns: repeat(3, 12px); grid-auto-rows: 12px; gap: 1px; }
+  .fc .g3.d { gap: 3px; } .fc .g1 { width: 12px; height: 12px; margin-top: 13px; } .fc .g1 .tp { width: 12px; height: 12px; }
+  .fc .tp { box-sizing: border-box; } .fc .tp.z { border: 1px solid var(--line); } .fc .tp.x { outline: 1px solid var(--ink); outline-offset: -1px; }
+  .fc .gb { position: relative; height: 5px; background: var(--line); margin-top: 2px; } .fc .gb s { position: absolute; top: -2px; left: 50%; width: 1px; height: 9px; background: var(--dim); }
+  .fc .gb u { position: absolute; top: 0; height: 5px; }
+  .fc .gt { white-space: nowrap; font-variant-numeric: tabular-nums; margin-top: 2px; font-size: 9px; }
+  #bSweep.on { border-color: var(--ink); color: var(--ink); background: var(--on); }
+  #info { transition: width .3s ease, max-height .3s ease; } #info.half { max-height: calc(50vh - 60px); overflow: hidden; cursor: zoom-in; }
+  #info .cmp { display: none; } #info.half .cmp { display: block; } #info.half .full { display: none; }
+  #info .cmp .i3 i { display: inline; } #info .cmp .v { margin-top: 4px; color: var(--pos); font-variant-numeric: tabular-nums; }
+  #info .cmp .more { color: var(--dim); font-size: 10px; margin-top: 4px; }
+  @keyframes infoIn { from { opacity: 0; } } #infoBody.anim { animation: infoIn .3s ease; }
+  @media (max-width: 900px) { #left { width: 200px; } #bar { left: 232px; } #info { width: 260px; } header p { display: none; } }
+</style>
+</head>
+<body>
+<div id="banner"></div>
+<div id="heads"></div>
+<div id="stage"></div>
+<div id="labels"></div>
+<canvas id="afilt"></canvas>
+<button id="fullBtn" title="fly back to the full view (Esc, or click empty space)">⤢ full view</button>
+<header>
+  <h1>First-person shooter · inside one cell</h1><a class="demo" href="../fps/" target="_blank" rel="noopener">play the game ↗</a><button id="themeBtn" title="light / dark mode">☀</button>
+  <p id="sub">loading the model …</p>
+</header>
+
+<button id="tab" title="hide / show the panel">‹</button>
+<script>try { const t = localStorage.getItem("caviz.v2.theme") || "dark"; if (t === "light") document.body.classList.add("light"); } catch (e) {}</script>
+<script>/* before the first paint: the remembered panel state (collapsed unless the user opened it) */
+try { if (localStorage.getItem("caviz.v2.panelCollapsed") !== "0") { document.documentElement.classList.add("collapsed"); document.body.classList.add("collapsed"); } } catch (e) {}</script>
+<div id="left" class="panel">
+  <h2>Keys (as in the demo)</h2>
+  <div class="tools">
+    <button class="key" id="kq" data-k="q" title="turn left">Q</button><button class="key" id="kw" data-k="w" title="forward">W</button><button class="key" id="ke" data-k="e" title="turn right">E</button>
+    <button class="key" id="ka" data-k="a" title="strafe left">A</button><button class="key" id="ks" data-k="s" title="back">S</button><button class="key" id="kd" data-k="d" title="strafe right">D</button>
+    <button class="key" id="kf" data-k="f" title="fire">F</button>
+  </div>
+  <div class="legend">hold W A S D Q E F on the keyboard, as in the demo, or click a key here to latch it. P or space: pause · , and . : previous / next phase</div>
+  <div class="tools" style="margin-top:6px"><button id="bRestart">restart</button></div>
+  <h2>Grid view</h2>
+  <select id="view"></select>
+  <div class="legend" style="margin-top:6px">No alive mask, no fire mask, no noise in this demo: every cell adds its update every step. The page writes only the seven key bits; the map, the floods and the 3D view are all computed.</div>
+  <h2>What the registers say</h2>
+  <div id="status"></div>
+  <div class="legend" id="events" style="margin-top:6px"></div>
+  <h2>Tours</h2>
+  <div id="tours"></div>
+  <h2>Weight matrices</h2>
+  <div class="tools"><button id="mW2" title="layer 2 weights as a sparse heat map">W2 matrix</button><button id="mW3" title="layer 3 weights">W3 matrix</button></div>
+  <h2>Legend</h2>
+  <div class="legend">
+    node / tile: <span class="ramp"></span><br>&nbsp;brightness = |value| / max of its group; blue = negative; non-zero ≥ 12%<br>
+    <span class="sw" style="background:var(--pos)"></span>weight &gt; 0 &nbsp;<span class="sw" style="background:var(--neg)"></span>weight &lt; 0 · width / opacity by |w| tier; only non-zero weights are drawn<br>
+    at overview: one aggregate strand per (layer, source group, target group, sign), width ∝ log(1+Σ|w|); hover it for its count of real weights; zoom in or select a node for every single weight<br>
+    three receptive fields: <span style="color:#e0462a">■</span> own cell (1×1, all channels) · <span style="color:#2b6cb0">■</span> 3×3 (channels MO..VB) · <span style="color:#b48ead">■</span> 8 cells 4 away (dilated, report channels; dashed lines)<br>
+    particles: size and brightness ∝ |input × w| for the focused cell; a node fills as its contributions land, then its bias is added; a red flash = ReLU clipped a negative value<br>
+    in-scene kernel tiles (hover / select an L1 unit): its non-zero slices, empty dark cells = taps whose weight is exactly 0<br>
+    <span class="sw" style="background:#e0a04a"></span>key bits: from the keyboard onto every cell<br>
+    <span class="sw" style="background:#3a2a22"></span>tap outside the sheet (zero pad) &nbsp;<span class="sw" style="background:#121315;outline:1px solid #25272b"></span>tap no weight reads<br>
+    <span class="sw" style="background:var(--src)"></span>source flow: the focused cell and its neighbourhood into the perception patch<br>
+    <span class="sw" style="background:var(--wb)"></span>write-back flow: the new state back onto the cell, and on to the neighbours that read it next step<br>
+    click a node: cinematic zoom to it · click empty space, Esc or ⤢ full view: back<br>
+    small dots: unused L1 units (no outgoing weights) and channels with no update weights
+  </div>
+</div>
+
+<div id="info" class="panel"><div id="infoHead" title="show / hide the inspector">inspector <span id="infoChev">▸</span></div><div id="infoBody"></div></div>
+<div id="tourCap"><span class="x" id="tourX">×</span><div id="tourTxt"></div></div>
+<div id="tip"></div>
+
+<div id="bar">
+  <a id="gh" href="https://github.com/arashmh/Cellular-WSP-First-Person-Shooter" target="_blank" rel="noopener" title="The code on GitHub"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>github.com/arashmh/Cellular-WSP-First-Person-Shooter</a>
+  <div class="row">
+    <button id="bPlay" title="play / pause (space)">❚❚</button>
+    <button id="bPrev" title="previous phase (,)">‹</button>
+    <button id="bNext" title="next phase (.)">›</button>
+    <button id="bStep" title="compute one full step and show its result">step ⏭</button>
+    <button id="bRun" title="the sheet evolves continuously; the flow shows the focused cell">run continuously</button>
+    <button id="bHome" title="fly back to the whole pipeline (Esc); keys 1–6 jump to a layer">overview</button>
+    <button id="bRRestart" title="restart the sheet from scene.bin and keep running (r)">↺ restart</button>
+    <button id="bRPlay" title="pause / resume continuous running (space)">⏸ pause</button>
+    <button id="bSweep" title="slide a 3×3 window across the sheet: the same kernels applied at every cell (real values, traced live)">sweep 3×3</button>
+    <span style="flex:1"></span>
+    <span id="stepLbl">step 0</span>
+    <input type="range" id="speed" min="0" max="10" value="4" title="throttle: 0.25 steps/s … max (run) · seconds per phase (stepping)">
+    <span id="speedLbl"></span>
+  </div>
+  <div id="phases"></div>
+  <div id="caption"></div>
+  <div id="eq"></div>
+</div>
+<div id="mat"><span class="x" id="matX" style="float:right;cursor:pointer">×</span><b id="matT"></b> <span id="matI" style="color:var(--dim)"></span><div class="wrap"><canvas id="matC"></canvas></div></div>
+
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer.js';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+// =====================================================================================================
+// §1  CA CORE (pure JS; also exercised by the node test)
+// =====================================================================================================
+// <CA-CORE>
+// Pure JS (no DOM, no three.js): weights.bin decoding exactly as fps/game.js composes the first layer (centre 1×1 over all
+// channels + 3×3 near on channels nb + 3×3 dilated by FAR on channels far), the forward pass, unit labels checked against
+// the weights, and the demo page's key writes / colour read-back / panels. The node test extracts this block verbatim.
+const CACore = (() => {
+  // ---- semantic labels from the analyst's spec (the program's own names), each checked against the weights ----
+  const L1_RANGES = [['flood', 0, 28, 'report flood "none" detectors'], ['move', 29, 60, 'player move (ahead tests)'], ['reach', 61, 78, 'reach / pointer / enemy step'],
+    ['fire', 79, 94, 'line of fire + shot'], ['bitedoor', 95, 98, 'bite / door neighbour tests'], ['source', 99, 126, 'report sources (ahead tests)'], ['heading', 127, 130, 'heading raw'],
+    ['clock', 131, 143, 'clock / phase / HP tests'], ['keys', 144, 171, 'key memory'], ['mapself', 172, 187, 'map self readers'], ['reportraw', 188, 216, 'report raw'],
+    ['hp', 217, 220, 'bite → HP / PAINT'], ['pixgeo', 221, 248, 'pixel geometry'], ['latchraw', 249, 252, 'latch registers raw'], ['shader', 253, 275, 'shader']];
+  const L2_RANGES = [['clock', 0, 3, 'clock / EPH'], ['keys', 4, 25, 'key memory Q*'], ['heading', 26, 41, 'heading turns'], ['move', 42, 49, 'player move'], ['merge', 50, 51, 'enemy merge'],
+    ['reach', 52, 74, 'reach + pointers + enemy step'], ['fire', 75, 81, 'line of fire + shot'], ['bitedoor', 82, 86, 'bite + door'], ['flood', 87, 173, 'report floods'], ['hp', 174, 176, 'HP / PAINT'],
+    ['latch', 177, 221, 'pixel latch (wall / door / enemy / dark)'], ['rgbclear', 222, 227, 'RGB clear'], ['shader', 228, 246, 'shader']];
+  const IN_GROUPS = [['ALIVE', 0, 0], ['static', 1, 11], ['keys K', 12, 18], ['memory Q', 19, 25], ['clock', 26, 27], ['heading', 28, 31], ['status', 32, 34], ['map', 35, 37],
+    ['actors', 38, 39], ['line of fire', 40, 42], ['reach', 43, 47], ['report', 48, 76], ['latch', 77, 80], ['RGB', 81, 83]];
+  const SPEC = { nnz: { Wc: 264, Wn: 472, Wd: 232, W2: 1604, W3: 283 }, dead1: [259, 260], unwritten: [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,35,36],
+    W1near: [[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,28,0,16],[0,0,0,0,0,0,0,0,7,0,0,0,0,0,1],[0,0,0,0,0,0,0,0,21,0,0,0,0,0,0],[0,0,0,0,0,0,0,11,0,0,0,0,0,0,0],[0,32,0,16,0,28,4,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,2,0,1,0,2,0,0,3],[0,48,12,0,0,52,0,0,0,8,0,0,0,0,4],[0,32,30,8,20,4,0,0,0,4,0,0,0,0,2],[0,0,0,20,0,0,0,0,0,3,0,0,0,0,0],[0,0,26,0,0,0,0,0,0,5,0,0,0,0,0],[232,0,0,0,0,0,0,0,0,0,29,2,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,4,13],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,6]],
+    W2: [[0,0,0,0,0,0,0,0,29,0,0,0,0],[0,0,0,32,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,30,0,0,0,0,0,0,0],[0,0,0,0,0,0,16,0,0,0,0,0,0],[0,0,0,0,0,0,0,4,0,0,0,0,0],[0,0,0,0,0,0,0,0,112,0,0,0,0],[0,0,16,0,0,0,0,0,0,0,0,0,0],[13,32,64,32,0,64,6,10,232,10,180,0,2],[0,30,48,40,0,0,2,0,0,0,0,0,0],[0,0,0,8,3,35,7,5,29,0,0,0,5],[0,0,0,0,0,0,0,0,87,0,168,0,0],[0,0,0,0,0,0,0,0,0,6,0,0,0],[0,0,0,0,0,0,0,0,0,0,220,0,0],[0,0,0,0,0,0,0,0,0,0,4,0,0],[0,0,0,0,0,0,0,0,0,0,0,6,17]],
+    W3: [[0,0,0,4,0,0,0,0,0,0,0,0,0],[0,0,22,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,16,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,8,0,0,0,0,0],[0,0,0,0,0,0,0,2,0,0,0,0,0],[0,0,0,0,0,0,0,8,0,15,0,0,0],[0,0,0,0,0,0,0,1,6,0,0,0,0],[0,0,0,0,0,3,2,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,87,0,0],[0,0,0,0,0,3,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,45,0],[0,0,0,0,0,0,0,0,0,0,0,0,6],[0,0,0,0,0,0,0,0,0,0,0,0,55]] };
+  const inG = c => IN_GROUPS.findIndex(g => c >= g[1] && c <= g[2]);
+  const rangeOf = (R, i) => R.find(r => i >= r[1] && i <= r[2]);
+
+  // ---- weights.bin: offsets in FLOATS (model.json "tensors"), shapes as in fps/game.js ----
+  function decode(meta, wb) {
+    const T = {}, errs = [];
+    for (const [nm, t] of Object.entries(meta.tensors)) { const size = t.shape.reduce((a, b) => a * b, 1); T[nm] = { shape: t.shape, data: wb.subarray(t.offset, t.offset + size) }; }
+    const { C, H1, H2, Hf, Hn, FAR } = meta, [n0, n1] = meta.nb, [f0, f1] = meta.far;
+    const eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    if (!eq(T.Wc.shape, [1, 1, C, H1])) errs.push('Wc shape ' + T.Wc.shape); if (!eq(T.Wn.shape, [3, 3, n1 - n0, Hn])) errs.push('Wn shape ' + T.Wn.shape);
+    if (!eq(T.Wd.shape, [3, 3, f1 - f0, Hf])) errs.push('Wd shape ' + T.Wd.shape); if (!eq(T.W2.shape, [1, 1, H1, H2])) errs.push('W2 shape ' + T.W2.shape);
+    if (!eq(T.W3.shape, [1, 1, H2, C - 1])) errs.push('W3 shape ' + T.W3.shape);
+    if (wb.length !== Object.values(meta.tensors).reduce((a, t) => a + t.shape.reduce((p, q) => p * q, 1), 0)) errs.push('weights.bin length does not match model.json');
+    return { C, H1, H2, Hf, Hn, FAR, nb: [n0, n1], far: [f0, f1], T, b1: T.b1.data, b2: T.b2.data, b3: T.b3.data, W2: T.W2.data, W3: T.W3.data, errs, aliveThr: null };
+  }
+  // per L1 unit: every non-zero first-layer weight as (dy, dx, channel, w, kind): kind 0 centre (Wc), 1 near 3×3 (Wn), 2 dilated by FAR (Wd)
+  function sparsify(M) {
+    const { C, H1, H2, Hf, Hn, FAR, T } = M, [n0, n1] = M.nb, [f0, f1] = M.far, Nn = n1 - n0, Nf = f1 - f0;
+    const st1 = new Int32Array(H1 + 1), dy = [], dx = [], ch = [], w = [], kind = [], tap = [];
+    const cnt = { Wc: 0, Wn: 0, Wd: 0 };
+    for (let h = 0; h < H1; h++) {
+      st1[h] = w.length;
+      for (let c = 0; c < C; c++) { const v = T.Wc.data[c * H1 + h]; if (v !== 0) { dy.push(0); dx.push(0); ch.push(c); w.push(v); kind.push(0); tap.push(4); cnt.Wc++; } }
+      if (h < Hn) for (let t = 0; t < 9; t++) for (let c = 0; c < Nn; c++) { const v = T.Wn.data[(t * Nn + c) * Hn + h]; if (v !== 0) { dy.push(((t / 3) | 0) - 1); dx.push((t % 3) - 1); ch.push(n0 + c); w.push(v); kind.push(1); tap.push(t); cnt.Wn++; } }
+      if (h < Hf) for (let t = 0; t < 9; t++) for (let c = 0; c < Nf; c++) { const v = T.Wd.data[(t * Nf + c) * Hf + h]; if (v !== 0) { dy.push(FAR * (((t / 3) | 0) - 1)); dx.push(FAR * ((t % 3) - 1)); ch.push(f0 + c); w.push(v); kind.push(2); tap.push(t); cnt.Wd++; } }
+    }
+    st1[H1] = w.length;
+    const st2 = new Int32Array(H2 + 1), s2 = [], w2 = [];
+    for (let j = 0; j < H2; j++) { st2[j] = s2.length; for (let i = 0; i < H1; i++) { const v = M.W2[i * H2 + j]; if (v !== 0) { s2.push(i); w2.push(v); } } }
+    st2[H2] = s2.length;
+    const st3 = new Int32Array(C), s3 = [], w3 = [];
+    for (let c = 0; c < C - 1; c++) { st3[c] = s3.length; for (let j = 0; j < H2; j++) { const v = M.W3[j * (C - 1) + c]; if (v !== 0) { s3.push(j); w3.push(v); } } }
+    st3[C - 1] = s3.length;
+    return { st1, dy1: Int8Array.from(dy), dx1: Int8Array.from(dx), ch1: Int16Array.from(ch), w1: Float32Array.from(w), kind1: Uint8Array.from(kind), tap1: Uint8Array.from(tap), cnt,
+             st2, src2: Int16Array.from(s2), w2: Float32Array.from(w2), st3, src3: Int16Array.from(s3), w3: Float32Array.from(w3) };
+  }
+  function analyse(M, S, CH) {
+    const { C, H1, H2 } = M, errs = [], NAME = Object.keys(CH).sort((a, b) => CH[a] - CH[b]);
+    const out1 = Array.from({ length: H1 }, () => []), out2 = Array.from({ length: H2 }, () => []);
+    for (let j = 0; j < H2; j++) for (let k = S.st2[j]; k < S.st2[j + 1]; k++) out1[S.src2[k]].push({ j, w: S.w2[k] });
+    for (let c = 0; c < C - 1; c++) for (let k = S.st3[c]; k < S.st3[c + 1]; k++) out2[S.src3[k]].push({ c: c + 1, w: S.w3[k] });
+    const L1 = [], L2 = [];
+    for (let h = 0; h < H1; h++) {
+      const ins = []; for (let k = S.st1[h]; k < S.st1[h + 1]; k++) ins.push({ dy: S.dy1[k], dx: S.dx1[k], c: S.ch1[k], w: S.w1[k], kind: S.kind1[k], tap: S.tap1[k] });
+      const r = rangeOf(L1_RANGES, h), chans = [...new Set(ins.map(e => NAME[e.c]))];
+      const kinds = ['centre', 'near', 'far'].filter((k, i) => ins.some(e => e.kind === i));
+      const u = { h, ins, outs: out1[h], b: M.b1[h], g: r ? r[0] : 'other', dead: !out1[h].length, kinds,
+        name: `${chans.slice(0, 3).join('·')}${chans.length > 3 ? '…' : ''}${kinds.includes('far') ? ' (near + far)' : kinds.includes('near') ? ' (3×3)' : ''}` };
+      L1.push(u);
+      if ((h < M.Hf) !== kinds.includes('far')) errs.push(`L1#${h}: dilated taps ${kinds.includes('far')} but it is ${h < M.Hf ? '' : 'not '}in the dilated block`);
+      if (h >= M.Hn && kinds.some(k => k !== 'centre')) errs.push(`L1#${h} reads neighbours but sits in the centre-only block`);
+    }
+    for (let j = 0; j < H2; j++) {
+      const ins = []; for (let k = S.st2[j]; k < S.st2[j + 1]; k++) ins.push({ i: S.src2[k], w: S.w2[k] });
+      const r = rangeOf(L2_RANGES, j), wr = out2[j].map(o => NAME[o.c]);
+      L2.push({ j, ins, outs: out2[j], b: M.b2[j], g: r ? r[0] : 'other',
+        name: `→ ${wr.length > 3 ? 'R G B' : wr.join(' ')} ${out2[j].length === 1 ? (out2[j][0].w > 0 ? '+' + +out2[j][0].w.toFixed(2) : '−' + +(-out2[j][0].w).toFixed(2)) : ''}`.trim() });
+    }
+    return { L1, L2, out1, out2, errs, NAME };
+  }
+  function check(M, S, A, CH) {
+    const errs = [...M.errs, ...A.errs], eq = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    for (const k of ['Wc', 'Wn', 'Wd']) if (S.cnt[k] !== SPEC.nnz[k]) errs.push(`${k} non-zeros ${S.cnt[k]} != ${SPEC.nnz[k]}`);
+    if (S.w2.length !== SPEC.nnz.W2 || S.w3.length !== SPEC.nnz.W3) errs.push(`W2/W3 non-zeros ${S.w2.length}/${S.w3.length}`);
+    const dead = A.L1.filter(u => u.dead).map(u => u.h); if (!eq(dead, SPEC.dead1)) errs.push('dead L1 units ' + dead + ' != ' + SPEC.dead1);
+    const unw = []; for (let c = 1; c < M.C; c++) if (S.st3[c - 1] === S.st3[c]) unw.push(c); if (!eq(unw, SPEC.unwritten)) errs.push('never-written channels ' + unw);
+    if (A.L2.some(u => !u.outs.length)) errs.push('an L2 unit writes nothing');
+    if (S.ch1.some(c => c === CH.ALIVE)) errs.push('W1 reads ALIVE');
+    const L1G = L1_RANGES.map(r => r[0]), L2G = L2_RANGES.map(r => r[0]);
+    const mn = SPEC.W1near.map(r => r.map(() => 0)), md = SPEC.W1near.map(r => r.map(() => 0)), m2 = SPEC.W2.map(r => r.map(() => 0)), m3 = SPEC.W3.map(r => r.map(() => 0));
+    for (const u of A.L1) for (const e of u.ins) (e.kind === 2 ? md : mn)[inG(e.c)][L1G.indexOf(u.g)]++;
+    for (const u of A.L2) for (const e of u.ins) m2[L1G.indexOf(A.L1[e.i].g)][L2G.indexOf(u.g)]++;
+    for (const u of A.L2) for (const o of u.outs) m3[L2G.indexOf(u.g)][inG(o.c) - 1]++;
+    if (!eq(mn, SPEC.W1near)) errs.push('near-kernel group connectivity differs from spec');
+    if (md[11][0] !== 232 || md.flat().reduce((a, b) => a + b, 0) !== 232) errs.push('dilated-kernel connectivity differs from spec (232 weights, report → flood detectors)');
+    if (!eq(m2, SPEC.W2)) errs.push('W2 group connectivity differs from spec');
+    if (!eq(m3, SPEC.W3)) errs.push('W3 group connectivity differs from spec');
+    return errs;
+  }
+  // ---- the demo page (fps/game.js) ----
+  function writeKeys(s, CH, KEYS, held, n) { const C = s.length / n, K0 = CH['K' + KEYS[0].toUpperCase()]; for (let i = 0; i < n; i++) for (let k = 0; k < KEYS.length; k++) s[i * C + K0 + k] = held.has(KEYS[k]) ? 1 : 0; }
+  const u8 = new Uint8ClampedArray(3);
+  function pixel(s, i, C, CH, out) { const b = i * C; u8[0] = s[b + CH.R] * 255; u8[1] = s[b + CH.G] * 255; u8[2] = s[b + CH.B] * 255; out[0] = u8[0]; out[1] = u8[1]; out[2] = u8[2]; return out; }
+  function panels(s, meta) {        // fps/game.js panels(): what the page reads
+    const { W, H, C, CH } = meta, [mx, my, ms] = meta.MAP; let player = null, enemies = 0, doors = 0, reach = 0, report = 0;
+    for (let y = my; y < my + ms; y++) for (let x = mx; x < mx + ms; x++) { const o = (y * W + x) * C;
+      if (s[o + CH.PL] > 0.5) player = [x - mx, y - my]; if (s[o + CH.EN] > 0.5) enemies++; if (s[o + CH.DO] > 0.5) doors++; if (s[o + CH.REACH] > 0.5) reach++; }
+    for (let i = 0; i < W * H; i++) if (s[i * C + CH.FW0] + s[i * C + CH.FD0] + s[i * C + CH.FE0] + s[i * C + CH.LO0] + s[i * C + CH.RO0] > 0.5) report++;
+    const head = ['north', 'east', 'south', 'west'][[0, 1, 2, 3].find(h => s[CH['H' + h]] > 0.5)];
+    return { player, enemies, doors, reach, report, head, hp: s[CH.HP], clk: s[CH.CLK], eph: s[CH.EPH] };
+  }
+  // ---- the CA: new = concat(x[..., 0], x[..., 1:] + upd) on EVERY cell -- no alive mask, no fire mask, no noise ----
+  class CA {
+    constructor(M, S, H, W) {
+      Object.assign(this, { M, S, H, W, C: M.C, t: 0 });
+      const n = H * W * M.C, C = M.C;
+      this.state = new Float32Array(n); this.next = new Float32Array(n); this.prev = new Float32Array(n);
+      this.h1pre = new Float64Array(M.H1); this.h1 = new Float64Array(M.H1); this.h2pre = new Float64Array(M.H2); this.h2 = new Float64Array(M.H2); this.upd = new Float64Array(C - 1);
+      this.off1 = Int32Array.from(S.dy1, (dy, k) => (dy * W + S.dx1[k]) * C + S.ch1[k]);
+      // source-major copies of W2 and W3 for the scatter form
+      const st2 = new Int32Array(M.H1 + 1), d2 = [], v2 = [], st3 = new Int32Array(M.H2 + 1), d3 = [], v3 = [];
+      for (let i = 0; i < M.H1; i++) { st2[i] = d2.length; for (let j = 0; j < M.H2; j++) { const w = M.W2[i * M.H2 + j]; if (w !== 0) { d2.push(j); v2.push(w); } } } st2[M.H1] = d2.length;
+      for (let j = 0; j < M.H2; j++) { st3[j] = d3.length; for (let c = 0; c < C - 1; c++) { const w = M.W3[j * (C - 1) + c]; if (w !== 0) { d3.push(c); v3.push(w); } } } st3[M.H2] = d3.length;
+      this.outs = { st2, dst2: Int16Array.from(d2), w2: Float32Array.from(v2), st3, dst3: Int16Array.from(d3), w3: Float32Array.from(v3) };
+      this.R = Math.max(1, M.FAR);
+      this.trace = { t: -1, x: -1, y: -1, patch: new Float32Array(9 * C), inGrid: new Uint8Array(9), patchFar: new Float32Array(9 * C), inGridFar: new Uint8Array(9),
+        h1pre: new Float64Array(M.H1), h1: new Float64Array(M.H1), h2pre: new Float64Array(M.H2), h2: new Float64Array(M.H2), upd: new Float64Array(C - 1),
+        gated: new Float64Array(C - 1), old: new Float32Array(C), nw: new Float32Array(C) };
+    }
+    forwardCell(s, x, y) {      // pre = Wc·x(own) + Wn⊛x[nb] + Wd⊛_4 x[far] + b1 (SAME zero pad) -> ReLU -> W2 -> ReLU -> W3 + b3
+      const { C, H1, H2, b1, b2, b3 } = this.M, S = this.S, H = this.H, W = this.W, { h1pre, h1, h2pre, h2, upd } = this, R = this.R;
+      const inner = x >= R && y >= R && x < W - R && y < H - R, base = (y * W + x) * C, off = this.off1;
+      for (let h = 0; h < H1; h++) {
+        let a = b1[h];
+        if (inner) for (let k = S.st1[h], e = S.st1[h + 1]; k < e; k++) a += s[base + off[k]] * S.w1[k];
+        else for (let k = S.st1[h], e = S.st1[h + 1]; k < e; k++) { const yy = y + S.dy1[k], xx = x + S.dx1[k]; if (yy < 0 || yy >= H || xx < 0 || xx >= W) continue; a += s[(yy * W + xx) * C + S.ch1[k]] * S.w1[k]; }
+        h1pre[h] = a; h1[h] = a > 0 ? a : 0;
+      }
+      // layers 2 and 3 scattered from the active units only (most ReLUs are 0 here); the same sums, in another order
+      const O = this.outs; h2pre.set(b2); upd.set(b3);
+      for (let i = 0; i < H1; i++) { const v = h1[i]; if (v === 0) continue; for (let k = O.st2[i], e = O.st2[i + 1]; k < e; k++) h2pre[O.dst2[k]] += v * O.w2[k]; }
+      for (let j = 0; j < H2; j++) { const v = h2pre[j] > 0 ? h2pre[j] : 0; h2[j] = v; if (v === 0) continue; for (let k = O.st3[j], e = O.st3[j + 1]; k < e; k++) upd[O.dst3[k]] += v * O.w3[k]; }
+    }
+    step(fx = -1, fy = -1) {
+      const { C, H, W } = this, s = this.state, n = this.next;
+      this.prev.set(s); n.set(s);
+      for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+        const base = (y * W + x) * C; this.forwardCell(s, x, y);
+        for (let c = 0; c < C - 1; c++) n[base + 1 + c] = s[base + 1 + c] + this.upd[c];     // ungated residual on channels 1..C-1
+      }
+      this.state = n; this.next = s; this.trace.t = this.t; this.t++;
+      if (fx >= 0) this.retrace(fx, fy);
+    }
+    retrace(fx, fy) {
+      const { C, H, W } = this, T = this.trace, s = this.prev, b = (fy * W + fx) * C, F = this.M.FAR;
+      this.forwardCell(s, fx, fy);
+      T.x = fx; T.y = fy; T.h1pre.set(this.h1pre); T.h1.set(this.h1); T.h2pre.set(this.h2pre); T.h2.set(this.h2); T.upd.set(this.upd); T.gated.set(this.upd);
+      for (let tap = 0; tap < 9; tap++) for (const [P, G, r] of [[T.patch, T.inGrid, 1], [T.patchFar, T.inGridFar, F]]) {
+        const yy = fy + r * (((tap / 3) | 0) - 1), xx = fx + r * ((tap % 3) - 1), ok = yy >= 0 && yy < H && xx >= 0 && xx < W;
+        G[tap] = ok ? 1 : 0; for (let c = 0; c < C; c++) P[tap * C + c] = ok ? s[(yy * W + xx) * C + c] : 0;
+      }
+      T.old.set(s.subarray(b, b + C)); T.nw.set(this.state.subarray(b, b + C));
+    }
+    load(buf) { this.state.set(buf); this.t = 0; }
+  }
+  return { L1_RANGES, L2_RANGES, IN_GROUPS, decode, sparsify, analyse, check, writeKeys, pixel, panels, CA };
+})();
+// </CA-CORE>
+
+
+// =====================================================================================================
+// §2  load model.json (an index into weights.bin, not a TF graph), weights.bin and scene.bin, as fps/game.js does
+// =====================================================================================================
+const $ = id => document.getElementById(id);
+const banner = msg => { const b = $('banner'); b.style.display = 'block'; b.textContent += (b.textContent ? '\n' : '') + msg; };
+let M, S, A, ca, meta, SCENE;
+try {
+  meta = await (await fetch('../models/model.json', { cache: 'no-store' })).json();
+  const wb = new Float32Array(await (await fetch('../models/weights.bin', { cache: 'no-store' })).arrayBuffer());
+  SCENE = new Float32Array(await (await fetch('../models/scene.bin', { cache: 'no-store' })).arrayBuffer());
+  M = CACore.decode(meta, wb); S = CACore.sparsify(M); A = CACore.analyse(M, S, meta.CH);
+  const errs = CACore.check(M, S, A, meta.CH);
+  if (SCENE.length !== meta.W * meta.H * meta.C) errs.push(`scene.bin holds ${SCENE.length} floats, model.json says ${meta.W}×${meta.H}×${meta.C}`);
+  if (errs.length) banner('Model / label mismatch — the semantic labels may not describe these weights:\n• ' + errs.join('\n• '));
+} catch (e) { banner('Could not load ../models/model.json / weights.bin / scene.bin (' + e.message + '). Serve the repository folder over http.'); throw e; }
+const { W: GW, H: GH, C, CH, T: PER } = meta, CH_NAMES = A.NAME, KEYS = meta.KEYS.toLowerCase().split('');
+ca = new CACore.CA(M, S, GH, GW);
+const H1 = M.H1, H2 = M.H2, NNZ = [S.cnt.Wc + S.cnt.Wn + S.cnt.Wd, S.w2.length, S.w3.length];
+const used1 = A.L1.filter(u => !u.dead).length, used2 = H2;
+const nzB = [M.b1, M.b2, M.b3].map(b => b.filter(v => v !== 0).length);
+const written = new Set(); for (const u of A.L2) for (const o of u.outs) written.add(o.c);
+const [MX, MY, MS] = meta.MAP, SH = MY;                                              // map block origin / size; the screen is rows 0..MY-1
+const hex = h => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+const BG = hex('#0c0d0f'), BASE = hex('#22252a'), NEG = hex('#5f9fd9'), POS_W = hex('#d9a25f'), NEG_W = hex('#5f9fd9');
+const PADC = hex('#3a2a22'), STRUCT = hex('#8d8a84'), INK = hex('#d9d6cf'), UNREAD = hex('#121315'), DEADTAP = hex('#2a2230'), EVT = hex('#e0a04a'), FARC = hex('#b48ead');
+const grpOfCh = c => CACore.IN_GROUPS.find(g => c >= g[1] && c <= g[2])[0];
+const ACCG = { ALIVE: '#d9d6cf', static: '#9a968e', 'keys K': '#e0a04a', 'memory Q': '#e8c46a', clock: '#d0b15f', heading: '#c9a6c4', status: '#7fbf9a', map: '#8d9db0',
+  actors: '#d0605a', 'line of fire': '#8fb996', reach: '#6fa8c7', report: '#b48ead', latch: '#9aa3c9', RGB: '#e0c0f0' };
+const ACC = { flood: '#b48ead', move: '#d0605a', reach: '#6fa8c7', fire: '#8fb996', bitedoor: '#e07070', source: '#c99ad8', heading: '#c9a6c4', clock: '#d0b15f', keys: '#e8c46a',
+  mapself: '#8d9db0', reportraw: '#a48ac0', hp: '#7fbf9a', pixgeo: '#9aa3c9', latchraw: '#9aa3c9', shader: '#e0c0f0', merge: '#d0605a', latch: '#9aa3c9', rgbclear: '#8d8a84',
+  unused: '#3a3d42', other: '#ff5555' };
+for (const k in ACCG) ACCG[k] = hex(ACCG[k]); for (const k in ACC) ACC[k] = hex(ACC[k]);
+const WB = hex('#39e6b0'), SRC = hex('#ff5ea8');      // write-back flow (end of the network → the grid) and source flow (the cell → the perception patch)
+// light / dark: the palette arrays are mutated in place, so every user of them follows
+const PAL = { dark: { BG: '#0c0d0f', BASE: '#30343b', NEG: '#5f9fd9', POS_W: '#d9a25f', NEG_W: '#5f9fd9', PADC: '#3a2a22', STRUCT: '#8d8a84', INK: '#d9d6cf', UNREAD: '#1a1b1e', DEADTAP: '#2a2230', WB: '#39e6b0', SRC: '#ff5ea8' },
+  light: { BG: '#f6f4ef', BASE: '#c9c4ba', NEG: '#1f5fa8', POS_W: '#b8660b', NEG_W: '#1f5fa8', PADC: '#e3cdbf', STRUCT: '#6b6862', INK: '#1d1d1b', UNREAD: '#e8e4dc', DEADTAP: '#ddd0e0', WB: '#0a9e74', SRC: '#c8106a' } };
+const PAL_ARR = { BG, BASE, NEG, POS_W, NEG_W, PADC, STRUCT, INK, UNREAD, DEADTAP, WB, SRC };
+const ACC_ALL = [...new Set([...Object.values(ACCG), ...Object.values(ACC)])], ACC0 = ACC_ALL.map(a => a.slice());
+let theme = document.body.classList.contains('light') ? 'light' : 'dark';
+function setPalette(t) { for (const k in PAL_ARR) PAL_ARR[k].splice(0, 3, ...hex(PAL[t][k]));
+  ACC_ALL.forEach((a, i) => { for (let q = 0; q < 3; q++) a[q] = t === 'light' ? ACC0[i][q] * 0.72 : ACC0[i][q]; }); }
+setPalette(theme);
+for (let c = 0; c < C; c++) ACC[CH_NAMES[c]] = ACCG[grpOfCh(c)];
+const chName = c => CH_NAMES[c], chGroup = c => CH_NAMES[c];
+const GROUP_LABEL = {}; for (const r of [...CACore.L1_RANGES, ...CACore.L2_RANGES]) GROUP_LABEL[r[0]] = GROUP_LABEL[r[0]] || r[3];
+const L2_LABEL = {}; for (const r of CACore.L2_RANGES) L2_LABEL[r[0]] = r[3];
+const CH_TXT = { ALIVE: 'ALIVE = 1 everywhere, copied through; nothing reads it (there is no alive mask in this demo).', MAPF: 'static: 1 on the map block.',
+  SXB: 'static screen geometry: 1 + the number of wall planes |x| is inside (the perspective column band).', YB: 'static: 1 + the number of planes |y| is inside (row band).',
+  LEFT: 'static: x left of the screen centre.', DIAG: 'static: |y| ≤ |x| (the side-wall wedge).', ENR: 'static: at how many depths this pixel lies inside an enemy sprite rectangle.',
+  FOGF: 'static floor fog.', FOGC: 'static ceiling fog.', HUDT: 'static HP pip threshold k + 0.5.', GUN: 'static gun sprite.', MUZ: 'static muzzle-flash area.',
+  CLK: `the shared clock 0..${PER - 1}: counts 0–13 the reach flood spreads, 4–23 the report is emitted and flooded, 24 the pixels latch it, 25 is the tick (the world moves).`,
+  EPH: 'tick counter mod 3: enemies act on every 3rd tick.', HP: 'hit points, the same in every cell.', PAINT: 'pain tint timer (20 on a bite).', BITE: 'bite flag on the player cell.',
+  MO: 'map: open floor (static).', MD: 'map: a door (static).', DO: 'door open: set on the tick while the player (or an enemy on it) is at the door.', PL: 'player bit on the map.', EN: 'enemy bits on the map.',
+  REACH: 'reach flood from the player through open map cells, one cell per step on counts 0–13.', VB: 'bite report, flooded over the sheet.',
+  WSH: 'latched wall brightness of this pixel (set on count 24).', DSH: 'latched door brightness.', ESP: 'latched enemy sprite.', DARK: 'latched darkness (corridor goes on).',
+  R: 'red: replaced every step by the shader.', G: 'green: replaced every step by the shader.', B: 'blue: replaced every step by the shader.' };
+const chText = n => CH_TXT[n] || (/^K[A-Z]$/.test(n) ? `key register ${n[1]}: written by the page on every cell before every step; never written by the network.`
+  : /^Q[A-Z]$/.test(n) ? `key ${n[1]} remembered until the tick that uses it.` : /^H\d$/.test(n) ? `heading one-hot (${['north', 'east', 'south', 'west'][+n[1]]}), the same in every cell; Q / E permute these four on the tick.`
+  : /^B\d$/.test(n) ? `line of fire: the ${['1st', '2nd', '3rd'][+n[1] - 1]} open cell ahead of the player.` : /^P\d$/.test(n) ? `back-pointer: the reach flood first arrived from direction ${['north', 'east', 'south', 'west'][+n[1]]}.`
+  : /^(FW|FD|FE|LO|LD|RO|RD)\d$/.test(n) ? `report bit ${n}: at depth ${n[2]} (0 = the player's cell, 1..3 = B1..B3) there is ${({ FW: 'a wall ahead', FD: 'a closed door ahead', FE: 'an enemy ahead', LO: 'an opening on the left', LD: 'a door on the left', RO: 'an opening on the right', RD: 'a door on the right' })[n.slice(0, 2)]}. Emitted by the player cell / B chain, flooded over the whole sheet with the 3×3 AND the dilated taps.` : n);
+const G_TEXT = { flood: 'relu(1 − Σ of the 8 Moore neighbours − Σ of the 8 neighbours 4 cells away) of one report bit: 1 if no cell around has it. The only units with dilated taps.',
+  move: 'heading-gated "ahead" tests on the map (4 units per test, one per heading).', reach: 'reach flood, pointers and the enemy step along a pointer.', fire: 'the line-of-fire chain B1..B3 and the shot.',
+  bitedoor: 'an enemy next to the player (bite), someone at the door (door opens).', source: 'what is ahead / left / right of this cell for the current heading: wall, door, enemy, opening.',
+  heading: 'raw heading H0..H3.', clock: 'tick (count 25), late, emit (4–23), raw CLK, EPH, early (0–13), HP > 0.', keys: 'key memory: Q step, raw Q, raw K per key.', mapself: 'this map cell\'s own registers.',
+  reportraw: 'raw report bits (to replace them and to read them at the latch).', hp: 'VB step and PAINT step.', pixgeo: 'the pixel\'s perspective numbers as steps: SXB (column bands), YB (row bands), ENR, LEFT, DIAG.',
+  latchraw: 'raw WSH / DSH / ESP / DARK.', shader: 'colour units: fog, wall, door, enemy, gun, muzzle, HUD, pain, dead, and the map\'s own colours.', unused: 'no outgoing weights: computes nothing used.' };
+const G2_TEXT = { clock: 'CLK +1 (wrapping on the tick), EPH counts ticks mod 3.', keys: 'Q* ← K* until the tick that uses it (QF waits for the player\'s tick).', heading: 'Q: H_h ← H_{h+1} (turn left), E: H_h ← H_{h−1} (turn right), on the tick.',
+  move: 'W > S > A > D: "I am where the player goes" (+1) and "the player leaves" (−1), on the tick.', merge: 'an enemy meeting the player is gone; two enemies in one cell are one.',
+  reach: 'REACH spreads on counts 0–13, pointers P0..P3 record where it came from; on every 3rd tick an enemy steps along its pointer.', fire: 'B1..B3: the open cells ahead; the shot removes the enemy at the end of the chain on QF.',
+  bitedoor: 'BITE on the enemies\' tick when one is next to the player; DO opens while the player is at the door.', flood: '3 units per report bit: spread (one of the 16 cells around has it), wipe on the tick, emit from the source on counts 4–23.',
+  hp: 'on the latch count, a bite report costs 1 HP and sets PAINT 20.', latch: 'on count 24, each pixel ANDs its perspective masks with the report bits: front wall / door per depth, side walls, recesses, enemy sprite, darkness.',
+  rgbclear: 'subtract the old R, G, B.', shader: 'each unit adds a fixed colour vector into R, G, B.' };
+const SHORT = {}; for (const r of [...CACore.L1_RANGES, ...CACore.L2_RANGES]) SHORT[r[0]] = r[3].length > 18 ? r[3].split(/[ (]/).slice(0, 2).join(' ') : r[3];
+const TAP_ARROW = ['↖', '↑', '↗', '←', '', '→', '↙', '↓', '↘'];
+const PHASES = ['input', 'gather', 'L1 conv', 'ReLU', 'L2 1×1', 'ReLU', 'L3 1×1', 'no gate', 'residual', 'recolour'];
+// [s per phase when stepping (twice the earlier pace), run rate in steps/s]. The demo runs 2 steps per frame with no time budget (nominally
+// ≈ 120 steps/s at 60 fps). The page requests 5 steps/s by default, but every rate is capped by the per-step cost under the 40 ms
+// per-frame budget (on this model often only ~1 step per frame); the label's "achieved" figure shows the real rate.
+const SPEEDS = [[8, 0.25], [6.4, 0.5], [5, 1], [4, 2], [3.2, 5], [2.4, 20], [1.6, 60], [1.2, 120], [1, 240], [0.8, 480], [0.6, Infinity]];
+const RUN_DEFAULT = 4;
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const fmt = v => { v = +v; if (!isFinite(v)) return String(v); if (Number.isInteger(v)) return String(v); const a = Math.abs(v);    // up to 4 significant digits, trailing zeros trimmed
+  if (a < 1e-6 || a >= 1e7) return v.toExponential(3).replace(/\.?0+e/, 'e'); return String(+v.toPrecision(4)); };
+const tidyNums = h => String(h).replace(/(^|[^\w.#&])(-?\d+\.\d{5,}(?:e[-+]?\d+)?)(?![\w.])/g, (m, a, n) => a + fmt(+n));   // any long float left in UI text -> fmt
+const allW = NNZ[0] + NNZ[1] + NNZ[2] + nzB[0] + nzB[1] + nzB[2];
+$('sub').textContent = `1×1 + 3×3 + dilated 3×3 → ReLU → 1×1 → ReLU → 1×1 · ${allW.toLocaleString()} of ${meta.tensors ? Object.values(meta.tensors).reduce((a, t) => a + t.shape.reduce((p, q) => p * q, 1), 0).toLocaleString() : '?'} numbers non-zero · from weights.bin`;
+
+// =====================================================================================================
+// §3  the page's input: held keys (fps/game.js keydown / keyup / blur), plus latched keys for mouse users
+// =====================================================================================================
+const held = new Set(), latched = new Set();
+const keysNow = () => { const s = new Set(held); for (const k of latched) s.add(k); return s; };
+
+// =====================================================================================================
+// §4  layout: every node's 3D position
+// =====================================================================================================
+const D = GW, GC = 0.12, GX = -15.4, GL = GX - GW * GC / 2, GT = GH * GC / 2;
+const cellPos = (x, y, out) => out.set(GL + (x + 0.5) * GC, GT - (y + 0.5) * GC, 0);
+// 84 channel tiles in 12 columns, grouped by row: static | keys K | memory Q | clock heading status | map actors B | reach | report (29) | latch RGB
+const ROWS = [[0, 11], [12, 18], [19, 25], [26, 34], [35, 42], [43, 47], [48, 59], [60, 71], [72, 76], [77, 83]];
+const slot = c => { const r = ROWS.findIndex(([a, b]) => c >= a && c <= b); return [c - ROWS[r][0], r]; };
+const PC = 0.08, TS = 0.34, PX = -6.4;
+const tilePos = (c, out) => { const [col, row] = slot(c); return out.set(PX + (col - 5.5) * TS, 2.2 - row * 0.4, 0); };
+const _tp = new THREE.Vector3();
+const patchCellPos = (c, tap, out) => { tilePos(c, _tp); return out.set(_tp.x + ((tap % 3) - 1) * PC, _tp.y - (((tap / 3) | 0) - 1) * PC, 0); };
+const [F0, F1] = M.far;                                                                // the dilated kernel's channels: its own tile block
+const farTilePos = (c, out) => { const k = c - F0; return out.set(PX + ((k % 10) - 4.5) * TS, -2.5 - ((k / 10) | 0) * 0.4, 0); };
+const farCellPos = (c, tap, out) => { farTilePos(c, _tp); return out.set(_tp.x + ((tap % 3) - 1) * PC, _tp.y - (((tap / 3) | 0) - 1) * PC, 0); };
+const OS = 0.3, DX = 10.6, NX = 15.0;
+const outPos = (cx, c, out) => { const [col, row] = slot(c); return out.set(cx + (col - 5.5) * OS, 1.6 - row * 0.36, 0); };
+const KEYB = { x: GX - 1.8, y: -GT - 1.1 };
+const keyPos = (k, out) => { const p = { w: [0, 0.31], a: [-0.62, -0.31], s: [0, -0.31], d: [0.62, -0.31], q: [-0.62, 0.31], e: [0.62, 0.31], f: [1.7, -0.31] }[KEYS[k]]; return out.set(KEYB.x + p[0], KEYB.y + p[1], 0.05); };
+const DIAL = { x: GX + 3.0, y: -GT - 1.2, r: 0.75 };
+const bandsOf = R => R.map(r => [[r[0], 16]]).concat([[['unused', 16]], [['other', 16]]]);
+function layoutHidden(units, bands, cx, sp) {
+  const loc = [], boxes = []; let y = 0, w = 0;
+  for (const band of bands) {
+    let x = 0, bh = 0;
+    for (const [g, cols] of band) {
+      const us = units.filter(u => u.g === g); if (!us.length) continue;
+      us.forEach((u, i) => { loc[u.h ?? u.j] = [x + (i % cols) * sp, y + ((i / cols) | 0) * sp]; });
+      const rows = Math.ceil(us.length / cols), gw = Math.min(cols, us.length) * sp;
+      boxes.push({ g, x0: x, y0: y, x1: x + gw - sp, y1: y + (rows - 1) * sp, units: us });
+      x += gw + 0.3; bh = Math.max(bh, rows * sp);
+    }
+    if (bh) { w = Math.max(w, x - 0.3); y += bh + 0.22; }
+  }
+  const h = y - 0.22, ox = cx - w / 2, oy = h / 2;
+  const pos = loc.map(p => p && new THREE.Vector3(ox + p[0] + sp / 2, oy - p[1] - sp / 2, 0));
+  for (const b of boxes) { b.x0 += ox; b.x1 += ox + sp; b.y0 = oy - b.y0; b.y1 = oy - b.y1 - sp; }
+  return { pos, boxes, w, h };
+}
+const L1X = 0.4, L2X = 6.0;
+const LY1 = layoutHidden(A.L1, bandsOf(CACore.L1_RANGES), L1X, 0.19), LY2 = layoutHidden(A.L2, bandsOf(CACore.L2_RANGES), L2X, 0.21);
+const IN = c => c, NL1 = h => C + h, NL2 = j => C + H1 + j, ND = c => C + H1 + H2 + c - 1, NN_ = c => C + H1 + H2 + C - 1 + c;
+const GATE = C + H1 + H2 + 2 * C - 1, NNODES = GATE + 1;                                 // GATE id kept for the shared code; no gate exists here
+const nodePos = new Array(NNODES);
+for (let c = 0; c < C; c++) { nodePos[IN(c)] = tilePos(c, new THREE.Vector3()); nodePos[NN_(c)] = outPos(NX, c, new THREE.Vector3()); }
+for (let c = 1; c < C; c++) nodePos[ND(c)] = outPos(DX, c, new THREE.Vector3());
+for (let h = 0; h < H1; h++) nodePos[NL1(h)] = LY1.pos[h];
+for (let j = 0; j < H2; j++) nodePos[NL2(j)] = LY2.pos[j];
+nodePos[GATE] = new THREE.Vector3((DX + NX) / 2, 0, 0);
+const nodeGroup = id => id < C ? chGroup(id) : id < C + H1 ? A.L1[id - C].g : id < C + H1 + H2 ? A.L2[id - C - H1].g
+  : id < GATE ? chGroup(id < NN_(0) ? id - (C + H1 + H2) + 1 : id - NN_(0)) : 'gate';
+const PANEL_TOP = Math.max(GT, LY1.h / 2, LY2.h / 2) + 0.2;
+const INPUT_ANCHOR = new THREE.Vector3(GL + 0.1, GT + 0.15, 0.6);
+const PIXEL_POS = new THREE.Vector3(NX + 0.4, -2.6, 0);
+
+// =====================================================================================================
+// §5  scene: renderer, camera, meshes
+// =====================================================================================================
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });     // transparent: the page background and the layer headers show through
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setClearColor(0x000000, 0);
+$('stage').appendChild(renderer.domElement);
+const labelRenderer = new CSS2DRenderer({ element: $('labels') });
+const headRenderer = new CSS2DRenderer({ element: $('heads') });     // the big layer headers: UNDER the canvas, so the strands and particles pass in front
+const scene = new THREE.Scene(), headScene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(34, 1, 0.001, 400);      // near plane follows the orbit distance (frame()), so any zoom depth works
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.08; controls.minDistance = 0.02; controls.zoomToCursor = true;
+const HOME = { pos: new THREE.Vector3(-1, 5, 40), tgt: new THREE.Vector3(-1.8, 0, 0) };
+camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt);
+const tmpC = new THREE.Color(), tmpM = new THREE.Matrix4(), tmpV = new THREE.Vector3(), tmpV2 = new THREE.Vector3();
+const setRGB = (mesh, i, r, g, b) => { tmpC.setRGB(r, g, b, THREE.SRGBColorSpace); mesh.setColorAt(i, tmpC); };
+function instanced(geo, n, place) {
+  const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff }), n);
+  for (let i = 0; i < n; i++) { place(i, tmpM); m.setMatrixAt(i, tmpM); setRGB(m, i, ...BASE); }
+  m.instanceMatrix.needsUpdate = true; scene.add(m); return m;
+}
+const gridMesh = instanced(new THREE.BoxGeometry(GC * 0.96, GC * 0.96, 0.02), GW * GH, (i, m) => m.makeTranslation(cellPos(i % GW, (i / GW) | 0, tmpV)));
+const frameGeo = s => new THREE.EdgesGeometry(new THREE.PlaneGeometry(s, s));
+const rectGeo = (w, h) => new THREE.EdgesGeometry(new THREE.PlaneGeometry(w, h));
+// the three receptive fields of the focused cell: itself, its 3×3, and 8 cells FAR away (the dilated taps)
+const focusFrame = new THREE.LineSegments(frameGeo(GC * 1.1), new THREE.LineBasicMaterial({ color: 0xe0462a }));
+const hoodFrame = new THREE.LineSegments(frameGeo(GC * 3.1), new THREE.LineBasicMaterial({ color: 0x2b6cb0 }));
+const farMarks = Array.from({ length: 8 }, () => { const m = new THREE.LineSegments(frameGeo(GC * 1.15), new THREE.LineBasicMaterial({ color: 0xb48ead })); scene.add(m); return m; });
+const evtFrame = new THREE.LineSegments(frameGeo(GC * 1.6), new THREE.LineBasicMaterial({ color: 0xe0a04a, transparent: true, opacity: 0 }));
+scene.add(focusFrame, hoodFrame, evtFrame);
+{ const sc = new THREE.LineSegments(rectGeo(GW * GC, SH * GC), new THREE.LineBasicMaterial({ color: 0x6f6d68 })); sc.position.set(GX, GT - SH * GC / 2, 0.03); scene.add(sc);
+  const mp = new THREE.LineSegments(rectGeo(MS * GC, MS * GC), new THREE.LineBasicMaterial({ color: 0x8fb996 })); mp.position.copy(cellPos(MX + MS / 2 - 0.5, MY + MS / 2 - 0.5, tmpV)).setZ(0.03); scene.add(mp); }
+const keySheetMat = new THREE.MeshBasicMaterial({ color: 0xe0a04a, transparent: true, opacity: 0, depthWrite: false });
+const keySheet = new THREE.Mesh(new THREE.PlaneGeometry(GW * GC, GH * GC), keySheetMat); keySheet.position.set(GX, 0, 0.06); scene.add(keySheet);
+const keyMeshes = KEYS.map((k, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.5, 0.08), new THREE.MeshBasicMaterial({ color: 0x22252a }));
+  keyPos(i, m.position); scene.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(m.geometry), new THREE.LineBasicMaterial({ color: 0x6f6d68 })); e.position.copy(m.position); scene.add(e); return m; });
+const gridPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0);
+const patchMesh = instanced(new THREE.BoxGeometry(PC * 0.9, PC * 0.9, 0.02), 9 * C, (i, m) => m.makeTranslation(patchCellPos((i / 9) | 0, i % 9, tmpV)));
+const NF = F1 - F0;
+const patchFarMesh = instanced(new THREE.BoxGeometry(PC * 0.9, PC * 0.9, 0.02), 9 * NF, (i, m) => m.makeTranslation(farCellPos(F0 + ((i / 9) | 0), i % 9, tmpV)));
+const sph = r => new THREE.SphereGeometry(r, 10, 7);
+const l1Mesh = instanced(sph(0.06), H1, (i, m) => m.makeTranslation(nodePos[NL1(i)]).scale(tmpV.setScalar(A.L1[i].dead ? 0.5 : 1)));
+const l2Mesh = instanced(sph(0.092), H2, (i, m) => m.makeTranslation(nodePos[NL2(i)]));
+const dMesh = instanced(sph(0.095), C - 1, (i, m) => m.makeTranslation(nodePos[ND(i + 1)]).scale(tmpV.setScalar(written.has(i + 1) ? 1 : 0.4)));
+const nMesh = instanced(new THREE.BoxGeometry(0.2, 0.2, 0.02), C, (i, m) => m.makeTranslation(nodePos[NN_(i)]));
+const rimMat = new THREE.MeshBasicMaterial({ color: 0x8d8a84, side: THREE.BackSide });     // a thin outline behind every node: visible even when the node is dimmed
+const rims = [l1Mesh, l2Mesh, dMesh, nMesh].map(m => { const g = m.geometry.clone(); g.scale(1.28, 1.28, m === nMesh ? 1 : 1.28);
+  const r = new THREE.InstancedMesh(g, rimMat, m.count); r.instanceMatrix = m.instanceMatrix; r.frustumCulled = false; scene.add(r); return r; });
+const pixelMat = new THREE.MeshBasicMaterial({ color: 0x000000 });
+const pixelMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), pixelMat); pixelMesh.position.copy(PIXEL_POS); scene.add(pixelMesh);
+{ const e = new THREE.LineSegments(new THREE.EdgesGeometry(pixelMesh.geometry), new THREE.LineBasicMaterial({ color: 0x6f6d68 })); e.position.copy(PIXEL_POS); scene.add(e); }
+const ch0Slot = new THREE.LineSegments(frameGeo(0.18), new THREE.LineBasicMaterial({ color: 0x3a3d42 })); outPos(DX, 0, ch0Slot.position); scene.add(ch0Slot);
+// the clock dial: 26 counts; outer ticks: emit 4–23 (violet), latch 24, tick 25; inner arc: the reach flood's counts 0–13
+const dial = new THREE.Group(); dial.position.set(DIAL.x, DIAL.y, 0); scene.add(dial);
+const angOf = k => Math.PI / 2 - 2 * Math.PI * k / PER;
+{ const pts = [], cols = [], col = k => k === PER - 1 ? 0xf5d04a : k === PER - 2 ? 0x9aa3c9 : (k >= 4 && k <= PER - 3) ? 0xb48ead : 0x3a3d42;
+  for (let k = 0; k < PER; k++) { const a = angOf(k), r0 = k >= PER - 2 ? DIAL.r * 0.66 : DIAL.r * 0.84;
+    pts.push(new THREE.Vector3(Math.cos(a) * r0, Math.sin(a) * r0, 0), new THREE.Vector3(Math.cos(a) * DIAL.r, Math.sin(a) * DIAL.r, 0));
+    const c = new THREE.Color(col(k)); cols.push(c.r, c.g, c.b, c.r, c.g, c.b); }
+  for (let k = 0; k < 14; k++) { const a0 = angOf(k - 0.45), a1 = angOf(k + 0.45), r = DIAL.r * 0.55; pts.push(new THREE.Vector3(Math.cos(a0) * r, Math.sin(a0) * r, 0), new THREE.Vector3(Math.cos(a1) * r, Math.sin(a1) * r, 0));
+    const c = new THREE.Color(0x6fa8c7); cols.push(c.r, c.g, c.b, c.r, c.g, c.b); }
+  const geo = new THREE.BufferGeometry().setFromPoints(pts); geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  dial.add(new THREE.LineSegments(geo, new THREE.LineBasicMaterial({ vertexColors: true }))); }
+const hand = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0, DIAL.r * 0.95, 0)]), new THREE.LineBasicMaterial({ color: 0xd0b15f }));
+dial.add(hand);
+// =====================================================================================================
+// §6  connections: every non-zero weight + the structural paths, one merged line geometry, one particle system
+// =====================================================================================================
+const K_GATHER = 0, K_W1 = 1, K_W2 = 2, K_W3 = 3, K_GATEIN = 4, K_DNEW = 5, K_RES = 6, K_CH0 = 7, K_RET = 8, K_NB = 9, K_INPUT = 10;
+const KIND_PHASE = [1, 2, 4, 6, 7, 8, 8, 8, 9, 9, 0];
+const conns = [];
+const addConn = o => { conns.push(o); return conns.length - 1; };
+for (let h = 0; h < H1; h++) for (let k = S.st1[h]; k < S.st1[h + 1]; k++)
+  addConn({ k: K_W1, src: IN(S.ch1[k]), dst: NL1(h), w: S.w1[k], tap: S.tap1[k], ch: S.ch1[k], a: S.ch1[k], b: h, dead: A.L1[h].dead, kind: S.kind1[k] });
+for (let j = 0; j < H2; j++) for (let k = S.st2[j]; k < S.st2[j + 1]; k++) addConn({ k: K_W2, src: NL1(S.src2[k]), dst: NL2(j), w: S.w2[k], a: S.src2[k], b: j });
+for (let c = 0; c < C - 1; c++) for (let k = S.st3[c]; k < S.st3[c + 1]; k++) addConn({ k: K_W3, src: NL2(S.src3[k]), dst: ND(c + 1), w: S.w3[k], a: S.src3[k], b: c + 1 });
+const usedTaps = [...new Set(A.L1.filter(u => !u.dead).flatMap(u => u.ins.filter(e => e.kind < 2).map(e => e.tap)))].sort((a, b) => a - b);   // near taps
+const farTaps = [...new Set(A.L1.filter(u => !u.dead).flatMap(u => u.ins.filter(e => e.kind === 2).map(e => e.tap)))].sort((a, b) => a - b);    // the dilated taps (4 cells away)   // taps that can reach the state (dead ends excluded)
+for (const tap of usedTaps) addConn({ k: K_GATHER, src: -1, dst: -1, w: 1, tap });
+for (const tap of farTaps) addConn({ k: K_GATHER, src: -1, dst: -1, w: 1, tap, far: 1 });
+for (let c = 1; c < C; c++) if (written.has(c)) addConn({ k: K_DNEW, src: ND(c), dst: NN_(c), w: 1, ch: c });
+for (let c = 1; c < C; c++) addConn({ k: K_RES, src: IN(c), dst: NN_(c), w: 1, ch: c });
+addConn({ k: K_CH0, src: IN(0), dst: NN_(0), w: 1, ch: 0 });
+addConn({ k: K_RET, src: -1, dst: -1, w: 1 });
+for (const tap of usedTaps) if (tap !== 4) addConn({ k: K_NB, src: -1, dst: -1, w: 1, tap: 8 - tap });
+for (const tap of farTaps) addConn({ k: K_NB, src: -1, dst: -1, w: 1, tap: 8 - tap, far: 1 });   // cells 4 away read this cell's report bits   // the cell I read via tap t reads me via 8 − t
+KEYS.forEach((k, i) => addConn({ k: K_INPUT, src: -1, dst: -1, w: 1, kb: i }));    // the key bits, from the keyboard onto every cell
+const NC = conns.length, SEG = 14;
+conns.forEach(cn => { cn.key = cn.k + ':' + (cn.k >= K_W1 && cn.k <= K_W3 ? nodeGroup(cn.dst) : ''); });
+const inAdj = Array.from({ length: NNODES }, () => []), outAdj = Array.from({ length: NNODES }, () => []);
+conns.forEach((cn, i) => { if (cn.src >= 0) { outAdj[cn.src].push([cn.dst, i]); inAdj[cn.dst].push([cn.src, i]); } });
+const groupBox = (layer, g) => (layer === 1 ? LY1 : LY2).boxes.find(b => b.g === g);
+const gcY = (layer, g) => { const b = groupBox(layer, g); return b ? (b.y0 + b.y1) / 2 : 0; };
+const cp = new Float32Array(NC * 12);
+function setCtrl(i, p0, p1, p2, p3) { const o = i * 12; [p0, p1, p2, p3].forEach((p, k) => { cp[o + 3 * k] = p.x; cp[o + 3 * k + 1] = p.y; cp[o + 3 * k + 2] = p.z; }); }
+const V = () => new THREE.Vector3(), q0 = V(), q1 = V(), q2 = V(), q3 = V();
+function bundled(i, a, b, ya, yb, za = 0.3) { const d = b.x - a.x; setCtrl(i, a, q1.set(a.x + d * 0.42, a.y + (ya - a.y) * 0.5, za), q2.set(b.x - d * 0.42, b.y + (yb - b.y) * 0.5, za), b); }
+const focus = { x: 12, y: 9 }, evt = { i: -1, t: -10 };
+function geomFor(i) {
+  const cn = conns[i];
+  switch (cn.k) {
+    case K_W1: return bundled(i, cn.kind === 2 ? farCellPos(cn.ch, cn.tap, q0) : patchCellPos(cn.ch, cn.tap, q0), q3.copy(nodePos[cn.dst]), nodePos[IN(cn.ch)].y, gcY(1, A.L1[cn.b].g));
+    case K_W2: return bundled(i, q0.copy(nodePos[cn.src]), q3.copy(nodePos[cn.dst]), gcY(1, A.L1[cn.a].g), gcY(2, A.L2[cn.b].g));
+    case K_W3: return bundled(i, q0.copy(nodePos[cn.src]), q3.copy(nodePos[cn.dst]), gcY(2, A.L2[cn.a].g), nodePos[cn.dst].y);
+    case K_DNEW: return bundled(i, q0.copy(nodePos[cn.src]), q3.copy(nodePos[cn.dst]), nodePos[cn.src].y, nodePos[cn.dst].y, 0.1);
+    case K_RES: case K_CH0: { patchCellPos(cn.ch, 4, q0); q3.copy(nodePos[cn.dst]); const lo = -PANEL_TOP - 0.9 - (cn.ch % 4) * 0.05;
+      return setCtrl(i, q0, q1.set(q0.x + 5, lo, -1.4), q2.set(q3.x - 4, lo, -1.4), q3); }
+    case K_GATHER: { const r = cn.far ? M.FAR : 1; cellPos(focus.x + r * ((cn.tap % 3) - 1), focus.y + r * (((cn.tap / 3) | 0) - 1), q0); q0.z = 0.02;
+      cn.far ? farCellPos(F0, cn.tap, q3) : patchCellPos(CH.MO, cn.tap, q3); return setCtrl(i, q0, q1.set(q0.x + 2.2, q0.y, 1.1), q2.set(q3.x - 2.2, q3.y, 1.1), q3); }
+    case K_RET: { q0.set(NX, 0.9, 0); cellPos(focus.x, focus.y, q3); q3.z = 0.03; const hi = PANEL_TOP + 2.6;
+      return setCtrl(i, q0, q1.set(q0.x - 4, hi, 2.6), q2.set(q3.x + 4, hi, 2.6), q3); }
+    case K_NB: { const r = cn.far ? M.FAR : 1; cellPos(focus.x, focus.y, q0); cellPos(focus.x + r * ((cn.tap % 3) - 1), focus.y + r * (((cn.tap / 3) | 0) - 1), q3);
+      return setCtrl(i, q0, q1.lerpVectors(q0, q3, 0.33).setZ(0.3), q2.lerpVectors(q0, q3, 0.66).setZ(0.3), q3); }
+    case K_INPUT: { keyPos(cn.kb, q0); q3.set(GX + (cn.kb - 3) * 0.9, -0.6, 0.07);
+      return setCtrl(i, q0, q1.set(q0.x, q0.y + 1.0, 1.2), q2.set(q3.x, q3.y - 1.0, 1.2), q3); }
+  }
+}
+const NV = NC * SEG * 2;
+const lPos = new Float32Array(NV * 3), lCol = new Float32Array(NV * 3), lBase = new Float32Array(NV), lIso = new Float32Array(NV).fill(1),
+      lPh = new Float32Array(NV), lU = new Float32Array(NV), lDash = new Float32Array(NV);
+const maxW = [0, 0, 0, 0]; conns.forEach(cn => { if (cn.k >= K_W1 && cn.k <= K_W3) maxW[cn.k] = Math.max(maxW[cn.k], Math.abs(cn.w)); });
+function writeLine(i) {
+  const o = i * 12, cn = conns[i];
+  for (let s = 0; s < SEG; s++) for (let e = 0; e < 2; e++) {
+    const t = (s + e) / SEG, u = 1 - t, a = u * u * u, b = 3 * u * u * t, c = 3 * u * t * t, d = t * t * t, v = (i * SEG + s) * 2 + e;
+    for (let k = 0; k < 3; k++) lPos[v * 3 + k] = a * cp[o + k] + b * cp[o + 3 + k] + c * cp[o + 6 + k] + d * cp[o + 9 + k];
+    lU[v] = t;
+  }
+  const isW = cn.k >= K_W1 && cn.k <= K_W3;
+  const col = isW ? (cn.w > 0 ? POS_W : NEG_W) : cn.k === K_RET || cn.k === K_NB ? WB : cn.k === K_GATHER ? SRC : cn.k === K_INPUT ? EVT : cn.k === K_CH0 || cn.k === K_GATEIN ? INK : STRUCT;
+  const base = cn.dead ? 0.035 : isW ? 0.05 + 0.4 * Math.log1p(Math.abs(cn.w)) / Math.log1p(maxW[cn.k]) : cn.k === K_RES ? 0.08 : cn.k === K_INPUT ? 0.3 : 0.22;
+  for (let v = i * SEG * 2; v < (i + 1) * SEG * 2; v++) {
+    lCol.set(col, v * 3); lBase[v] = base; lPh[v] = KIND_PHASE[cn.k]; lDash[v] = (cn.k === K_CH0 || cn.k === K_RET || cn.dead || cn.kind === 2 || cn.far) ? 1 : 0; }
+}
+for (let i = 0; i < NC; i++) { geomFor(i); writeLine(i); }
+const lineGeo = new THREE.BufferGeometry();
+const lAttr = (name, arr, n) => { const a = new THREE.BufferAttribute(arr, n); lineGeo.setAttribute(name, a); return a; };
+const linePosA = lAttr('position', lPos, 3), lineColA = lAttr('aCol', lCol, 3), lineBaseA = lAttr('aBase', lBase, 1);
+const lineIsoA = lAttr('aIso', lIso, 1); lAttr('aPh', lPh, 1); lAttr('aU', lU, 1); lAttr('aDash', lDash, 1);
+const lineUni = { uPhase: { value: 0 }, uRun: { value: 0 } };
+const lineMat = new THREE.ShaderMaterial({ uniforms: lineUni, transparent: true, depthWrite: false,
+  vertexShader: `attribute vec3 aCol; attribute float aBase; attribute float aIso; attribute float aPh; attribute float aU; attribute float aDash;
+    uniform float uPhase; uniform float uRun; varying vec3 vCol; varying float vA; varying float vU; varying float vDash;
+    void main() { float act = uRun > 0.5 ? 0.6 : (abs(aPh - uPhase) < 0.5 ? 1.0 : 0.0);
+      vA = aBase * aIso * (1.0 + 1.3 * act); vCol = aCol; vU = aU; vDash = aDash;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `varying vec3 vCol; varying float vA; varying float vU; varying float vDash;
+    void main() { if (vDash > 0.5 && fract(vU * 70.0) > 0.55) discard; gl_FragColor = vec4(vCol, min(vA, 0.95)); }` });
+const lines = new THREE.LineSegments(lineGeo, lineMat); lines.frustumCulled = false; lineMat.visible = false; scene.add(lines);   // picking only
+// display: LineSegments2 ribbons in four width tiers (|w| tertiles of each layer, and the structural paths), normal blending.
+// LineMaterial converts its vertex colours to sRGB on output, so colours are passed LINEAR (sRGB passed in comes out pale / grey).
+// Colour = sign colour (amber +, blue −) mixed toward the background, so isolation and the active phase are applied by scaling the colours.
+const FAT_W = [1, 1.8, 3, 1.4, 2.4], FAT_A = [0.16, 0.26, 0.38, 0.3, 0.9];   // width (px) and opacity per tier; tier 4 = the vivid source / write-back flows
+const isHot = cn => cn.k === K_GATHER || cn.k === K_RET || cn.k === K_NB;
+const tierOf = cn => isHot(cn) ? 4 : cn.k < K_W1 || cn.k > K_W3 ? 3 : Math.min(2, Math.floor(3 * Math.log1p(Math.abs(cn.w)) / Math.log1p(maxW[cn.k]) - 1e-9));
+const fat = FAT_W.map((w, t) => {
+  const idx = []; conns.forEach((cn, i) => { if (tierOf(cn) === t) idx.push(i); });
+  const geo = new LineSegmentsGeometry(), pos = new Float32Array(idx.length * SEG * 6), col = new Float32Array(idx.length * SEG * 6);
+  const mat = new LineMaterial({ linewidth: w, vertexColors: true, transparent: true, opacity: FAT_A[t], depthWrite: false, worldUnits: false });
+  const obj = new LineSegments2(geo, mat); obj.frustumCulled = false; scene.add(obj);
+  return { idx, geo, pos, col, mat, obj };
+});
+function fatPositions(t) { const F = fat[t]; F.idx.forEach((i, n) => F.pos.set(lPos.subarray(i * SEG * 6, (i + 1) * SEG * 6), n * SEG * 6)); F.geo.setPositions(F.pos); F.geo.setColors(F.col); }
+const toLin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+let lColLin = lCol.map(toLin), BGL = BG.map(toLin);
+const lev = new Float32Array(10);
+function stepLev(dt) { let moving = false; const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 3.5);     // ~0.3 s cross-fade between phases, no hard cuts
+  for (let p = 0; p < 10; p++) { const t = runMode ? 0.6 : p === phase ? 1 : 0, d = t - lev[p]; if (Math.abs(d) > 0.004) { lev[p] += d * k; moving = true; } else lev[p] = t; } return moving; }
+function fatColours() {
+  for (const F of fat) { const a = F.geo.attributes.instanceColorStart; const arr = a ? a.data.array : F.col;
+    F.idx.forEach((i, n) => { const cn = conns[i], on = lev[KIND_PHASE[cn.k]];
+      const v0 = i * SEG * 2, iso = lIso[v0], k0 = Math.min(1, iso) * (iso > 1 ? 1 : 0.7 + 0.3 * on) * (cn.dead ? 0.35 : 1), k = isHot(cn) ? Math.max(k0, 0.85) : k0;   // active phase / isolated path: full hue; else 70 %; dead-end units faint
+      for (let sg = 0; sg < SEG; sg++) { const o = (n * SEG + sg) * 6, dash = lDash[v0] && sg % 2 ? 0 : 1;
+        for (let q = 0; q < 3; q++) arr[o + q] = arr[o + 3 + q] = BGL[q] + (lColLin[v0 * 3 + q] - BGL[q]) * k * dash; } });
+    if (a) a.data.needsUpdate = true; }
+}
+fat.forEach((F, t) => fatPositions(t));       // colours are filled by the main loop (fatPhase = −1)
+// ---- overview: one AGGREGATE strand per (layer, source group, target group, sign). Each stands for real non-zero weights only (its count n);
+// no labels in the scene (hover = tooltip, click = info); per-weight strands appear when zoomed in or when a node / group is hovered or selected.
+const aggs = (() => {
+  const m = new Map();
+  for (const cn of conns) { if (cn.k < K_W1 || cn.k > K_W3) continue;
+    const sg = cn.k === K_W1 ? 'ch:' + grpOfCh(cn.ch) + (cn.kind === 2 ? ' (dilated taps)' : cn.kind === 1 ? ' (3×3)' : ' (own cell)') : cn.k === K_W2 ? 'l1:' + A.L1[cn.a].g : 'l2:' + A.L2[cn.a].g;
+    const dg = cn.k === K_W1 ? 'l1:' + A.L1[cn.b].g : cn.k === K_W2 ? 'l2:' + A.L2[cn.b].g : 'Δ:' + grpOfCh(cn.b), key = cn.k + '|' + sg + '|' + dg + '|' + (cn.w > 0 ? '+' : '−');
+    let a = m.get(key); if (!a) m.set(key, a = { n: 0, sw: 0, pos: cn.w > 0, src: V(), dst: V(), ns: 0, nd: 0, k: cn.k, sg, dg });
+    a.n++; a.sw += Math.abs(cn.w);
+    a.src.add(cn.k === K_W1 ? (cn.kind === 2 ? farTilePos(cn.ch, tmpV) : tilePos(cn.ch, tmpV)) : nodePos[cn.src]); a.ns++; a.dst.add(nodePos[cn.dst]); a.nd++; }
+  return [...m.values()].map(a => { a.src.multiplyScalar(1 / a.ns); a.dst.multiplyScalar(1 / a.nd); return a; });
+})();
+const aggMax = Math.max(...aggs.map(a => a.sw));
+const aggFat = aggs.map(a => {
+  const d = a.dst.x - a.src.x, c = (a.pos ? POS_W : NEG_W).map(toLin), off = a.pos ? 0.05 : -0.05, pos = [], col = [];
+  const P = t => { const u = 1 - t; return [0, 1, 2].map(k => { const p0 = a.src.getComponent(k), p3 = a.dst.getComponent(k) + (k === 1 ? off : 0);
+    const p1 = k === 0 ? p0 + d * 0.42 : k === 2 ? 0.4 : p0, p2 = k === 0 ? p3 - d * 0.42 : k === 2 ? 0.4 : p3; return u * u * u * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t * t * t * p3; }); };
+  for (let sg = 0; sg < SEG; sg++) { pos.push(...P(sg / SEG), ...P((sg + 1) / SEG)); col.push(...c, ...c); }
+  const geo = new LineSegmentsGeometry(); geo.setPositions(pos); geo.setColors(col);
+  const mat = new LineMaterial({ linewidth: Math.min(5, Math.max(1, 1 + 4 * Math.log1p(a.sw) / Math.log1p(aggMax))), vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, worldUnits: false });
+  const obj = new LineSegments2(geo, mat); obj.frustumCulled = false; scene.add(obj); a.mid = V().lerpVectors(a.src, a.dst, 0.5); return { mat, obj, geo, nv: col.length / 3, a };
+});
+let detail = null;
+function setDetail(on) {      // per-weight strands (zoomed in / isolating) or aggregates (overview); structural paths always per path
+  if (detail === on) return; detail = on;
+  for (const F of fat) F.obj.visible = on || F === fat[3] || F === fat[4]; for (const F of aggFat) F.obj.visible = !on; labelsDirty = true;
+}
+let fatPhase = -1, fatRun = -1;
+const pGeo = new THREE.BufferGeometry();
+pGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(NC * 3), 3));
+const pAttr = (name, arr, n) => { const a = new THREE.BufferAttribute(arr, n); pGeo.setAttribute(name, a); return a; };
+const pCP = [0, 1, 2, 3].map(k => pAttr('aP' + k, new Float32Array(NC * 3), 3));
+const pCol = pAttr('aCol', new Float32Array(NC * 3), 3), pMag = pAttr('aMag', new Float32Array(NC), 1), pIso = pAttr('aIso', new Float32Array(NC).fill(1), 1);
+pAttr('aPh', Float32Array.from(conns, cn => KIND_PHASE[cn.k]), 1);
+pAttr('aSeed', Float32Array.from(conns, (cn, i) => ((i * 0.618034) % 1)), 1);
+pAttr('aHot', Float32Array.from(conns, cn => cn.k === K_RET || cn.k === K_NB ? 1.4 : cn.k === K_GATHER ? 1 : 0), 1);
+function writeParticleCtrl(i) { for (let k = 0; k < 4; k++) pCP[k].array.set(cp.subarray(i * 12 + 3 * k, i * 12 + 3 * k + 3), i * 3); }
+for (let i = 0; i < NC; i++) writeParticleCtrl(i);
+const pUni = { uPhase: { value: 0 }, uT: { value: 0 }, uRun: { value: 0 }, uTime: { value: 0 }, uScale: { value: 600 }, uLight: { value: 0 } };
+const pMat = new THREE.ShaderMaterial({ uniforms: pUni, transparent: true, depthWrite: false,
+  vertexShader: `attribute vec3 aP0; attribute vec3 aP1; attribute vec3 aP2; attribute vec3 aP3; attribute vec3 aCol;
+    attribute float aMag; attribute float aIso; attribute float aPh; attribute float aSeed; attribute float aHot;
+    uniform float uPhase; uniform float uT; uniform float uRun; uniform float uTime; uniform float uScale; uniform float uTrail; varying vec3 vCol; varying float vA; varying float vHot;
+    void main() {
+      float on = uRun > 0.5 ? 1.0 : (abs(aPh - uPhase) < 0.5 ? 1.0 : 0.0);
+      float t0 = uRun > 0.5 ? fract(uTime * 0.15 + aSeed) : clamp((uT - aSeed * 0.3) / 0.62, 0.0, 1.0);
+      float t = clamp(t0 * t0 * (3.0 - 2.0 * t0) - uTrail * 0.035, 0.0, 1.0);      // eased; trailing copies lag behind
+      float s = 1.0 - t;
+      vec3 p = s * s * s * aP0 + 3.0 * s * s * t * aP1 + 3.0 * s * t * t * aP2 + t * t * t * aP3;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv;
+      float vis = on * step(1e-6, aMag) * aIso * smoothstep(0.0, 0.06, t) * (1.0 - smoothstep(0.9, 1.0, t));
+      vA = vis * (0.45 + 0.55 * aMag) * (1.0 - 0.33 * uTrail); vCol = aCol; vHot = aHot;
+      gl_PointSize = vis > 0.001 ? min(56.0, (0.055 + 0.13 * aMag) * (1.0 + 0.55 * aHot) * (1.0 - 0.22 * uTrail) * uScale / -mv.z) : 0.0; }`,
+  fragmentShader: `uniform float uLight; varying vec3 vCol; varying float vA; varying float vHot;
+    void main() { float r = length(gl_PointCoord - 0.5); if (r > 0.5) discard;
+      float core = 1.0 - smoothstep(0.08, 0.2 + 0.05 * vHot, r), glow = 1.0 - smoothstep(0.12, 0.5, r);   // bright core + soft glow (dark); saturated solid head (light)
+      vec3 c = uLight > 0.5 ? vCol * (1.0 - 0.25 * core) : mix(vCol, vec3(1.0), core * (0.45 + 0.25 * vHot));
+      gl_FragColor = vec4(c, min(1.0, vA * max(glow, core) * (1.0 + 0.5 * vHot))); }` });
+pUni.uTrail = { value: 0 };
+const particles = new THREE.Points(pGeo, pMat); particles.frustumCulled = false; particles.visible = !reduceMotion; scene.add(particles);
+const trails = [1, 2].map(k => { const m = pMat.clone(); m.uniforms = { ...pUni, uTrail: { value: k } }; m.blending = THREE.AdditiveBlending; const o = new THREE.Points(pGeo, m); o.frustumCulled = false; o.visible = !reduceMotion; scene.add(o); return o; });
+function refreshConn(i) { geomFor(i); writeLine(i); writeParticleCtrl(i); }
+function refocusGeometry() {      // the gather, return and neighbour paths follow the focused cell
+  for (let i = 0; i < NC; i++) { const k = conns[i].k; if (k === K_GATHER || k === K_RET || k === K_NB) refreshConn(i); }
+  linePosA.needsUpdate = true; lineGeo.boundingSphere = null; pCP.forEach(a => a.needsUpdate = true); if (typeof fat !== 'undefined') { fatPositions(3); fatPositions(4); fatPhase = -1; }
+  focusFrame.position.copy(cellPos(focus.x, focus.y, tmpV)).setZ(0.03); hoodFrame.position.copy(tmpV);
+  padLabels.forEach(l => l.visible = false); let n = 0;
+  for (const [taps, r] of [[usedTaps, 1], [farTaps, M.FAR]]) for (const tap of taps) { const x = focus.x + r * ((tap % 3) - 1), y = focus.y + r * (((tap / 3) | 0) - 1);
+    if ((x < 0 || y < 0 || x >= GW || y >= GH) && n < padLabels.length) { const l = padLabels[n++]; cellPos(x, y, l.position); l.visible = true; } }
+  farTaps.filter(t => t !== 4).forEach((tap, k) => { if (!farMarks[k]) return; const x = focus.x + M.FAR * ((tap % 3) - 1), y = focus.y + M.FAR * (((tap / 3) | 0) - 1);
+    farMarks[k].material.color.set(x < 0 || y < 0 || x >= GW || y >= GH ? 0xb9846a : 0xb48ead); farMarks[k].position.copy(cellPos(x, y, tmpV)).setZ(0.03); });
+}
+// in-scene kernel of the hovered / selected L1 unit: one heat-tile block per non-zero slice, in the free gap left of layer 1.
+// Wc = 1×1 (one tile), Wn = 3×3 (centre slot is structurally 0), Wd = 3×3 dilated by FAR (tiles drawn twice as far apart: the taps are FAR cells apart).
+// Zero taps are small dark empty cells.
+const KMAX = 16, KP = 0.095, kernMesh = instanced(new THREE.BoxGeometry(0.085, 0.085, 0.01), KMAX * 9, (i, m) => m.makeScale(0, 0, 0));
+const KNAME = ['Wc', 'Wn', 'Wd'];
+const kernSlices = u => { const m = new Map(); for (const e of u.ins) { const key = e.kind + ':' + e.c; if (!m.has(key)) m.set(key, { kind: e.kind, c: e.c }); }
+  return [...m.values()].sort((a, b) => a.kind - b.kind || a.c - b.c); };
+let kernUnit = -2, kernSlots = [];
+function showKernel(h) {
+  if (h === kernUnit) return; kernUnit = h;
+  const u = h >= 0 ? A.L1[h] : null, sl = u ? kernSlices(u).slice(0, KMAX) : [], m = u ? Math.max(...u.ins.map(e => Math.abs(e.w))) : 1;
+  const p0 = u ? nodePos[NL1(h)] : null, xr = L1X - LY1.w / 2 - 0.3;      // right edge of the kernel area
+  let x = xr, y = p0 ? p0.y : 0; kernSlots = [];
+  for (let s = 0; s < KMAX; s++) {
+    const S_ = sl[s], pitch = S_ && S_.kind === 2 ? 2 * KP : KP, wdt = S_ ? (S_.kind === 0 ? KP : 3 * pitch) + 0.14 : 0;
+    if (S_) { if (xr - (x - wdt) > 2.6) { x = xr; y -= 0.62; } kernSlots.push(S_); }
+    for (let tap = 0; tap < 9; tap++) { const i = s * 9 + tap;
+      if (!S_ || (S_.kind === 0 && tap !== 4)) { kernMesh.setMatrixAt(i, tmpM.makeScale(0, 0, 0)); continue; }
+      const e = u.ins.find(e => e.c === S_.c && e.kind === S_.kind && e.tap === tap);
+      const cx = x - wdt / 2, px = S_.kind === 0 ? cx : cx + ((tap % 3) - 1) * pitch, py = y - (((tap / 3) | 0) - 1) * pitch;   // block centre + tap offset
+      kernMesh.setMatrixAt(i, tmpM.makeTranslation(px, py, 0.25).scale(tmpV.setScalar(e ? 1 : 0.55)));
+      const c = e ? (e.w > 0 ? POS_W : NEG_W) : hex('#3a3d42'), t = e ? 0.3 + 0.7 * Math.abs(e.w) / m : 1;
+      setRGB(kernMesh, i, BASE[0] + (c[0] - BASE[0]) * t, BASE[1] + (c[1] - BASE[1]) * t, BASE[2] + (c[2] - BASE[2]) * t); }
+    if (S_) x -= wdt;
+  }
+  kernMesh.instanceMatrix.needsUpdate = true; if (kernMesh.instanceColor) kernMesh.instanceColor.needsUpdate = true;
+  kernLbl.obj.visible = !!u;
+  if (u) { kernLbl.obj.position.set(xr, p0.y + 0.36, 0.25);
+    kernLbl.el.innerHTML = `kernel of L1#${h} · ${sl.length} non-zero slice${sl.length > 1 ? 's' : ''}<small>${sl.map(q => `${KNAME[q.kind]} ${chName(q.c)} ${q.kind === 0 ? '1×1' : q.kind === 1 ? '3×3' : '3×3 dil ' + M.FAR}`).join(' · ')}</small>`; }
+}
+
+// =====================================================================================================
+// §7  labels (CSS2D) with level of detail and overlap culling
+// =====================================================================================================
+const labels = [];
+let stickySel = null, hoverSel = null;
+function label(html, pos, cls, lod, center = [0.5, 0.5], onClick) {
+  const el = document.createElement('div'); el.className = 'lbl ' + (cls || ''); el.innerHTML = html;
+  if (!onClick) el.style.pointerEvents = 'none';
+  const o = new CSS2DObject(el); o.position.copy(pos); o.center.set(...center); (cls === 'layer' ? headScene : scene).add(o);
+  if (onClick) { el.addEventListener('click', e => { e.stopPropagation(); onClick(); });
+    el.addEventListener('pointerenter', () => { hoverSel = onClick.ids; refreshIso(); }); el.addEventListener('pointerleave', () => { hoverSel = null; refreshIso(); }); }
+  el.addEventListener('pointermove', ev => { const t = labelTip(el, onClick); if (t) hbHover('lbl:' + html, t, ev, el.getBoundingClientRect()); });
+  el.addEventListener('pointerleave', () => hbHide()); el.addEventListener('pointerdown', () => hbHide(true));
+  const lines = html.split('<br>').length + (html.includes('<small>') ? 1 : 0);
+  const L = { obj: o, lod, el, pri: lod * 1000 + labels.length, role: cls === 'layer' ? 'head' : 'item', ids: onClick && onClick.ids, cw: cls === 'layer' ? 24 : 0, ch: lines * 13 }; labels.push(L);
+  if (cls === 'layer' && html.includes('<small>')) {
+    const [t, sub] = html.split('<small>'), first = sub.replace('</small>', '').split('<br>')[0].split(' · ')[0];
+    L.full = html; L.short = `${t}<small>${first}</small>`; L.shortCw = Math.max(t.length, first.length); L.mode = 'full';
+    el._tip = (t + ' · ' + sub.replace(/<br>/g, ' · ').replace(/<[^>]+>/g, '')).replace(/<[^>]+>/g, ''); el.style.pointerEvents = 'auto'; }
+  return L;
+}
+const aggText = a => `aggregate of ${a.n} real non-zero weight${a.n > 1 ? 's' : ''} (all ${a.pos ? 'positive' : 'negative'}) · ${['', 'W1', 'W2', 'W3'][a.k]} ${a.sg.split(':')[1]} → ${a.dg.split(':')[1]} · Σ|w| ${fmt(a.sw)}`;
+function aggAt(ev) { if (detail) return null; let best = null, bd = 28; for (const a of aggs) { tmpV.copy(a.mid).project(camera); const x = (tmpV.x * 0.5 + 0.5) * innerWidth, y = (-tmpV.y * 0.5 + 0.5) * innerHeight, d = Math.hypot(x - ev.clientX, y - ev.clientY); if (d < bd) { bd = d; best = a; } } aggAt.last = best; return best; }
+const zoomTo = k => { const f = () => { view_(k); if (k === 'l1') fvOpen(); }; f.ids = null; return f; };
+const kernLbl = label('', tmpV.set(0, 0, 0), 'grp', 0, [1, 1]); kernLbl.pad = true; kernLbl.obj.visible = false;
+const padLabels = Array.from({ length: 14 }, () => { const l = label('0 pad', tmpV.set(0, 0, 0), 'pad', 0); l.pad = true; return l.obj; });
+const groupLabels = [];
+const sel = ids => { const f = () => { stickySel = ids; refreshIso(); showGroupInfo(f.info); frameIds(ids); }; f.ids = ids; return f; };
+const top = PANEL_TOP + 0.5;
+label(`the sheet<small>${GW}×${GH} cells · ${C} channels<br>screen ${GW}×${SH} above, map ${MS}×${MS} below</small>`, tmpV.set(GX, top, 0), 'layer', 0, [0.5, 1], zoomTo('grid'));
+label(`perception<small>centre 1×1 · 3×3 · dilated 3×3<br>three receptive fields</small>`, tmpV.set(PX, top, 0), 'layer', 0, [0.5, 1], zoomTo('patch'));
+{ const L = label(`layer 1<small>Wc 1×1×${C}×${H1} · ${S.cnt.Wc} non-zero<br>Wn 3×3×${M.nb[1] - M.nb[0]}×${M.Hn} · ${S.cnt.Wn}<br>Wd 3×3×${NF}×${M.Hf} (dil ${M.FAR}) · ${S.cnt.Wd}</small>`, tmpV.set(L1X, top, 0), 'layer', 0, [0.5, 1], zoomTo('l1'));
+  L.short = `layer 1<small>3 kernels · ${NNZ[0]} non-zero</small>`; L.shortCw = 24; }
+label(`layer 2 · 1×1<small>W2 ${H1}×${H2}<br>${NNZ[1]} non-zero<br>ReLU</small>`, tmpV.set(L2X, top, 0), 'layer', 0, [0.5, 1], zoomTo('l2'));
+label(`layer 3 · Δ<small>W3 ${H2}×${C - 1}<br>${NNZ[2]} non-zero<br>no activation</small>`, tmpV.set(DX, top, 0), 'layer', 0, [0.5, 1], zoomTo('out'));
+label(`new state<small>ALIVE copied<br>ch1..${C - 1} = old + Δ (no gate)</small>`, tmpV.set(NX, top, 0), 'layer', 0, [0.5, 1], zoomTo('out'));
+label('no alive mask · no fire mask · no noise:<br>the update is added to every cell', tmpV.set((DX + NX) / 2, -2.2, 0), 'item', 0, [0.5, 0]);
+label('grey dots: channels with no update weights (pass through)', tmpV.set(DX, -2.75, 0), 'item', 1, [0.5, 0]);
+const pixelLbl = label('the pixel', tmpV.copy(PIXEL_POS).add(tmpV2.set(0, -0.46, 0)), 'grp', 0, [0.5, 0]); pixelLbl.role = 'group'; pixelLbl.cw = 26; pixelLbl.ch = 26;
+label('residual: old ch1..83 · ALIVE copied unchanged', tmpV.set((PX + NX) / 2, -PANEL_TOP - 1.0, -1.4), 'item', 1);
+label('keys W A S D Q E F → written on every cell before every step', tmpV.set(KEYB.x - 1.0, KEYB.y - 0.7, 0), 'grp', 0, [0, 0]);
+KEYS.forEach((k, i) => label(k.toUpperCase(), keyPos(i, tmpV).add(tmpV2.set(0, 0, 0.06)), 'unit', 0));
+const dialLbl = label('clock', tmpV.set(DIAL.x, DIAL.y - DIAL.r - 0.12, 0), 'grp', 0, [0.5, 0]); dialLbl.role = 'group'; dialLbl.cw = 30; dialLbl.ch = 26;
+label(`map ${MS}×${MS}`, tmpV.copy(cellPos(MX, MY + MS / 2, tmpV2)).add(tmpV2.set(-0.15, 0, 0)), 'grp', 1, [1, 0.5]).role = 'group';
+label(`screen ${GW}×${SH}`, tmpV.copy(cellPos(0, SH / 2, tmpV2)).add(tmpV2.set(-0.12, 0, 0)), 'grp', 1, [1, 0.5]).role = 'group';
+const ROW_NAMES = ['static', 'keys K', 'memory Q', 'clock · heading · HP', 'map · actors · B', 'reach · P', 'report 0–1', 'report 1–3', 'report 3 · VB', 'latch · RGB'];
+ROWS.forEach(([a, b], r) => { const ids = []; for (let c = a; c <= b; c++) ids.push(IN(c)); const f = sel(ids); f.info = { kind: 'row', a, b, name: ROW_NAMES[r] };
+  label(ROW_NAMES[r], tmpV.set(PX - 6 * TS - 0.05, tilePos(a, tmpV2).y, 0), 'grp', 1, [1, 0.5], f).role = 'group'; });
+{ const ids = []; for (let c = F0; c < F1; c++) ids.push(IN(c)); const f = sel(ids); f.info = { kind: 'row', a: F0, b: F1 - 1, name: 'dilated taps' };
+  label(`dilated: report bits<br>at the 8 cells ${M.FAR} away`, tmpV.set(PX - 5 * TS - 0.05, farTilePos(F0, tmpV2).y - 0.2, 0), 'grp', 1, [1, 0.5], f).role = 'group'; }
+for (let c = 0; c < C; c++) {
+  const f = sel([IN(c)]); f.info = { kind: 'ch', c };
+  label(chName(c), tilePos(c, tmpV).add(tmpV2.set(0, 0.15, 0)), 'item', 2, [0.5, 0], f);
+  if (c >= F0 && c < F1) label(chName(c), farTilePos(c, tmpV).add(tmpV2.set(0, 0.15, 0)), 'item', 2, [0.5, 0]).ids = f.ids;
+  label(chName(c), outPos(NX, c, tmpV).add(tmpV2.set(0, -0.12, 0)), 'item', 2, [0.5, 1]).ids = f.ids;
+}
+for (const [layer, LY] of [[1, LY1], [2, LY2]]) for (const b of LY.boxes) {
+  const ids = b.units.map(u => layer === 1 ? NL1(u.h) : NL2(u.j)), f = sel(ids);
+  f.info = { kind: 'ugroup', layer, g: b.g, n: ids.length };
+  const gL = label(layer === 2 ? (L2_LABEL[b.g] || b.g).split(/[ (]/).slice(0, 2).join(' ') : SHORT[b.g] || b.g, tmpV.set(b.x0 - 0.12, (b.y0 + b.y1) / 2, 0), 'grp', 1, [1, 0.5], f);
+  gL.ch = 26; gL.role = 'group'; groupLabels.push({ L: gL, kind: 'u', layer, g: b.g, n: ids.length, units: b.units });
+}
+labels.sort((a, b) => a.pri - b.pri);
+const lodRects = new Float32Array(labels.length * 4);
+function rectHits(x, y, w, h, n) { for (let k = 0; k < n; k++) { const r = k * 4; if (x < lodRects[r + 2] && x + w > lodRects[r] && y < lodRects[r + 3] && y + h > lodRects[r + 1]) return true; } return false; }
+const labelsEl = $('labels'); let ovMode = null;
+const related = L => { const sl = hoverSel || stickySel; return !!(sl && L.ids && L.ids.some(i => sl.includes(i))); };
+function updateLabels() {
+  const W = innerWidth, Hh = innerHeight; let n = 0;
+  // overview (far + nothing selected): only layer headers and group names; items appear when zoomed into a layer or when their group is hovered / selected
+  const ov = !(hoverSel || stickySel) && camera.position.distanceTo(controls.target) >= 0.55 * HOME.pos.distanceTo(HOME.tgt);
+  if (ov !== ovMode) { ovMode = ov; labelsEl.classList.toggle('ov', ov); }
+  const heads = [], rel = [], rest = [];
+  for (const L of labels) { if (L.pad) continue; (L.role === 'head' ? heads : related(L) ? rel : rest).push(L); }
+  for (const L of heads.concat(rel, rest)) {
+    const o = L.obj, was = o.visible;
+    const dist = camera.position.distanceTo(o.position), isRel = !ov && related(L);
+    let vis = L.role === 'head' || (L.role === 'group' && (ov || L.lod === 0 || dist < 60)) || isRel ||
+      (!ov && (L.lod === 0 || (L.lod === 1 && dist < 60) || (L.lod === 2 && dist < 12)));
+    if (vis) {
+      tmpV.copy(o.position).project(camera);
+      if (tmpV.z > 1) vis = L.role === 'head'; else {
+        const sx = (tmpV.x * 0.5 + 0.5) * W, sy = (-tmpV.y * 0.5 + 0.5) * Hh;
+        const m0 = was ? L.el.getBoundingClientRect() : null;     // real rect from the last render when on screen
+        let w = m0 && m0.width > 0 ? m0.width : (L.cw || L.el.textContent.length) * 6.2 + 6, h = m0 && m0.height > 0 ? m0.height : L.ch || 12, x = sx - w * o.center.x, y = sy - h * o.center.y;
+        if (L.full) {   // layer headers: never hidden; real DOM rects (measured after the previous render) decide full / short / staggered
+          const m = L.el.getBoundingClientRect(), st = L.stag || 0;
+          if (m.width > 0) { if (L.mode === 'full') { L.fw = m.width; L.fh = m.height; } else { L.sw = m.width; L.sh = m.height; } }
+          const cx = m.width > 0 ? m.left + m.width / 2 : sx, by = m.width > 0 ? m.bottom + st : sy;      // un-staggered bottom centre
+          const at = (ww, hh, up) => [cx - ww / 2, by - hh - up, ww, hh];
+          let ww = L.fw || w, hh = L.fh || h, up = 0, R = at(ww, hh, 0), want = 'full';
+          if (rectHits(R[0] - 4, R[1] - 4, R[2] + 8, R[3] + 8, n)) { want = 'short'; ww = L.sw || L.shortCw * 7.5 + 20; hh = L.sh || 30; R = at(ww, hh, 0);
+            if (rectHits(R[0] - 4, R[1] - 4, R[2] + 8, R[3] + 8, n)) { up = hh + 8; R = at(ww, hh, up); } }
+          if (L.mode !== want) { L.mode = want; L.el.innerHTML = want === 'full' ? L.full : L.short; }
+          if (up !== st) { L.stag = up; L.el.style.translate = up ? `0 ${-up}px` : ''; }
+          [x, y, w, h] = R;
+        } else if (L.role !== 'head' && rectHits(x - 2, y - 1, w + 4, h + 2, n)) vis = false;     // never overlap: lower priority loses
+        if (vis) { const r = n * 4; lodRects[r] = x; lodRects[r + 1] = y; lodRects[r + 2] = x + w; lodRects[r + 3] = y + h; n++; }
+      }
+    }
+    if (vis && !was && L.role !== 'head') { L.el.classList.remove('fin'); void L.el.offsetWidth; L.el.classList.add('fin'); }
+    o.visible = vis;
+  }
+}
+
+// =====================================================================================================
+// §8  values -> colours (all from the real trace of the focused cell)
+// =====================================================================================================
+let phase = 0, uT = 1, playing = !reduceMotion, runMode = false, speedIdx = RUN_DEFAULT, gridDirty = true, colourDirty = true;
+let showScent = true, showTrail = true;
+const nodeCol = new Float32Array(NNODES * 3), patchCol = new Float32Array(9 * C * 3);
+const tapRead = new Uint8Array(9 * C), tapReadFar = new Uint8Array(9 * C);   // 1: read by a unit whose output is used, 2: read only by dead units
+for (const u of A.L1) for (const e of u.ins) { const R = e.kind === 2 ? tapReadFar : tapRead, k = e.c * 9 + e.tap; if (!u.dead) R[k] = 1; else if (!R[k]) R[k] = 2; }
+const patchFarCol = new Float32Array(9 * NF * 3);
+const norm = { p: {}, l1: {}, l2: {}, d: {}, n: {} }; let gateHTML = '';
+function ramp(out, o, v, m, acc, dim = 1) {
+  const t = v === 0 || !(m > 0) ? 0 : Math.max(0.12, Math.min(1, Math.abs(v) / m)) * dim, tg = v >= 0 ? acc : NEG;
+  out[o] = BASE[0] + (tg[0] - BASE[0]) * t; out[o + 1] = BASE[1] + (tg[1] - BASE[1]) * t; out[o + 2] = BASE[2] + (tg[2] - BASE[2]) * t;
+}
+const mx = (o, g, v) => { o[g] = Math.max(o[g] || 0, Math.abs(v)); };
+function traceStats() {
+  const T = ca.trace;
+  for (const k in norm) for (const g in norm[k]) norm[k][g] = 0;
+  for (let c = 0; c < C; c++) { const g = chName(c);       // per channel: the registers have very different ranges
+    for (let tap = 0; tap < 9; tap++) { mx(norm.p, g, T.patch[tap * C + c]); if (c >= F0 && c < F1) mx(norm.p, g, T.patchFar[tap * C + c]); }
+    mx(norm.n, g, T.old[c]); mx(norm.n, g, T.nw[c]);
+    if (c > 0) { mx(norm.d, g, T.upd[c - 1]); mx(norm.d, g, T.gated[c - 1]); } }
+  for (let h = 0; h < H1; h++) mx(norm.l1, A.L1[h].g, T.h1pre[h]);
+  for (let j = 0; j < H2; j++) mx(norm.l2, A.L2[j].g, T.h2pre[j]);
+}
+// running sums: a contribution counts once its particle has landed (the particle of connection i lands at uT = 0.3·seed_i + 0.62);
+// the bias is added at the end of the phase, so at uT = 1 each node shows exactly its real pre-activation (all three L1 kernels included)
+const acc1 = new Float64Array(H1), acc2 = new Float64Array(H2), acc3 = new Float64Array(C - 1), seedOf = i => (i * 0.618034) % 1;
+const byKind = [K_W1, K_W2, K_W3].map(k => conns.map((cn, i) => cn.k === k ? i : -1).filter(i => i >= 0));
+const CLIP = hex('#c0573a');
+function clipFlash(o) { const f = Math.max(0, 1 - uT * 1.6); for (let k = 0; k < 3; k++) nodeCol[o + k] += (CLIP[k] - nodeCol[o + k]) * f; }
+const landed = i => uT >= 0.3 * seedOf(i) + 0.62, biasIn = () => uT >= 0.97;
+function runningSums(p) {
+  const T = ca.trace;
+  if (p === 2) { acc1.fill(0); for (const i of byKind[0]) if (landed(i)) acc1[conns[i].b] += connVal(conns[i], T); if (biasIn()) for (let h = 0; h < H1; h++) acc1[h] += M.b1[h]; }
+  if (p === 4) { acc2.fill(0); for (const i of byKind[1]) if (landed(i)) acc2[conns[i].b] += connVal(conns[i], T); if (biasIn()) for (let j = 0; j < H2; j++) acc2[j] += M.b2[j]; }
+  if (p === 6) { acc3.fill(0); for (const i of byKind[2]) if (landed(i)) acc3[conns[i].b - 1] += connVal(conns[i], T); if (biasIn()) for (let c = 0; c < C - 1; c++) acc3[c] += M.b3[c]; }
+}
+function computeColours() {
+  const T = ca.trace, p = runMode ? 9 : phase, e = Math.min(1, uT * 1.4);
+  runningSums(p);
+  for (let c = 0; c < C; c++) { const g = chName(c), f = p === 0 ? 0.3 : p === 1 ? e : 1, acc = ACC[chGroup(c)];
+    for (let tap = 0; tap < 9; tap++) { const o = (c * 9 + tap) * 3;
+      if (!T.inGrid[tap]) patchCol.set(PADC, o); else if (!tapRead[c * 9 + tap]) patchCol.set(UNREAD, o); else if (tapRead[c * 9 + tap] === 2) patchCol.set(DEADTAP, o); else ramp(patchCol, o, T.patch[tap * C + c], norm.p[g], acc, f); } }
+  for (let h = 0; h < H1; h++) { const u = A.L1[h], o = NL1(h) * 3;
+    if (u.g === 'unused') { nodeCol.set(ACC.unused, o); continue; }
+    const v = p < 2 ? 0 : p === 2 ? acc1[h] : p === 3 ? T.h1pre[h] + (T.h1[h] - T.h1pre[h]) * uT : T.h1[h];
+    ramp(nodeCol, o, v, norm.l1[u.g], ACC[u.g]); if (p === 3 && T.h1pre[h] < 0) clipFlash(o); }
+  for (let j = 0; j < H2; j++) { const u = A.L2[j], o = NL2(j) * 3;
+    if (u.g === 'unused') { nodeCol.set(ACC.unused, o); continue; }
+    const v = p < 4 ? 0 : p === 4 ? acc2[j] : p === 5 ? T.h2pre[j] + (T.h2[j] - T.h2pre[j]) * uT : T.h2[j];
+    ramp(nodeCol, o, v, norm.l2[u.g], ACC[u.g]); if (p === 5 && T.h2pre[j] < 0) clipFlash(o); }
+  for (let c = 1; c < C; c++) { const g = chName(c), a = T.upd[c - 1], b = T.gated[c - 1];
+    ramp(nodeCol, ND(c) * 3, p < 6 ? 0 : p === 6 ? acc3[c - 1] : p === 7 ? a + (b - a) * uT : b, norm.d[g], ACC[chGroup(c)]); }
+  for (let c = 0; c < C; c++) { const g = chName(c), a = T.old[c], b = T.nw[c];
+    ramp(nodeCol, NN_(c) * 3, p < 8 ? a : p === 8 ? a + (b - a) * uT : b, norm.n[g], ACC[chGroup(c)], p < 8 ? 0.4 : 1); }
+  for (let c = F0; c < F1; c++) { const g = chName(c), f = p === 0 ? 0.3 : p === 1 ? e : 1;     // the dilated taps' block
+    for (let tap = 0; tap < 9; tap++) { const o = ((c - F0) * 9 + tap) * 3;
+      if (!T.inGridFar[tap]) patchFarCol.set(PADC, o); else if (!tapReadFar[c * 9 + tap]) patchFarCol.set(UNREAD, o); else ramp(patchFarCol, o, T.patchFar[tap * C + c], norm.p[g], FARC, f); } }
+  colourDirty = true;
+}
+function applyColours() {
+  const mix = (mesh, i, src, o, f) => setRGB(mesh, i, BG[0] + (src[o] - BG[0]) * f, BG[1] + (src[o + 1] - BG[1]) * f, BG[2] + (src[o + 2] - BG[2]) * f);
+  for (let i = 0; i < 9 * C; i++) mix(patchMesh, i, patchCol, i * 3, nodeIsoC[IN((i / 9) | 0)]);
+  for (let i = 0; i < 9 * NF; i++) mix(patchFarMesh, i, patchFarCol, i * 3, nodeIsoC[IN(F0 + ((i / 9) | 0))]);
+  for (let h = 0; h < H1; h++) mix(l1Mesh, h, nodeCol, NL1(h) * 3, nodeIsoC[NL1(h)]);
+  for (let j = 0; j < H2; j++) mix(l2Mesh, j, nodeCol, NL2(j) * 3, nodeIsoC[NL2(j)]);
+  for (let c = 1; c < C; c++) mix(dMesh, c - 1, nodeCol, ND(c) * 3, nodeIsoC[ND(c)]);
+  for (let c = 0; c < C; c++) mix(nMesh, c, nodeCol, NN_(c) * 3, nodeIsoC[NN_(c)]);
+  for (const m of [patchMesh, patchFarMesh, l1Mesh, l2Mesh, dMesh, nMesh]) m.instanceColor.needsUpdate = true;
+  colourDirty = false;
+}
+const displayBuf = () => (runMode || phase === 9) ? ca.state : ca.prev;
+let dialHTML = '';
+const px3 = [0, 0, 0];
+let pixHTML = '';
+function paintGrid(now) {      // fps/game.js draw(): every cell's (R, G, B) × 255; or one channel as a heat map
+  const s = displayBuf(); let mxv = 0;
+  if (view >= 0) for (let i = 0; i < GW * GH; i++) mxv = Math.max(mxv, Math.abs(s[i * C + view]));
+  for (let i = 0; i < GW * GH; i++) {
+    if (view < 0) { CACore.pixel(s, i, C, CH, px3); setRGB(gridMesh, i, px3[0] / 255, px3[1] / 255, px3[2] / 255); }
+    else { ramp(tmpRGB, 0, s[i * C + view], mxv, ACC[chName(view)]); setRGB(gridMesh, i, tmpRGB[0], tmpRGB[1], tmpRGB[2]); } }
+  gridMesh.instanceColor.needsUpdate = true; gridDirty = false;
+  const T = ca.trace, nk = KEYS.reduce((a, k, i) => a + (T.old[CH.KW + i] > 0.5 ? 1 : 0), 0);
+  keySheetMat.opacity = !runMode && phase <= 1 && nk ? 0.18 : 0;
+  const nb = phase >= 8 || runMode ? T.nw : T.old, rgb = CACore.pixel(nb, 0, C, CH, [0, 0, 0]);
+  pixelMat.color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255, THREE.SRGBColorSpace);
+  const html = `the pixel (${T.x}, ${T.y})<small>(R, G, B) × 255 = (${rgb.join(', ')})</small>`;
+  if (html !== pixHTML) { pixHTML = html; pixelLbl.el.innerHTML = html; }
+  const k = Math.round(s[CH.CLK]); hand.rotation.z = -2 * Math.PI * k / PER;
+  const ph = k === PER - 1 ? 'tick: the world moves' : k === PER - 2 ? 'latch: pixels read the report' : (k >= 4 ? 'emit: report floods' : '') + (k <= 13 ? (k >= 4 ? ' · ' : '') + 'reach flood' : '');
+  const dh = `clock ${k} / ${PER - 1}<small>${ph}</small>`; if (dh !== dialHTML) { dialHTML = dh; dialLbl.el.innerHTML = dh; }
+}
+const tmpRGB = new Float32Array(3);
+const flowMax = new Map();
+function connVal(cn, T) {
+  switch (cn.k) {
+    case K_W1: return (cn.kind === 2 ? T.patchFar : T.patch)[cn.tap * C + cn.ch] * cn.w; case K_W2: return T.h1[cn.a] * cn.w; case K_W3: return T.h2[cn.a] * cn.w;
+    case K_GATHER: return cn.far ? T.inGridFar[cn.tap] : T.inGrid[cn.tap]; case K_DNEW: return T.gated[cn.ch - 1]; case K_RES: case K_CH0: return T.old[cn.ch];
+    case K_NB: { const r = cn.far ? M.FAR : 1, x = T.x + r * ((cn.tap % 3) - 1), y = T.y + r * (((cn.tap / 3) | 0) - 1); return x >= 0 && y >= 0 && x < GW && y < GH ? 1 : 0; }
+    case K_INPUT: return T.old[CH.KW + cn.kb];          // the key bit written on every cell at this step
+    default: return 1; }
+}
+function updateFlows() {
+  const T = ca.trace, mag = pMag.array, col = pCol.array;
+  for (const k of flowMax.keys()) flowMax.set(k, 0);
+  for (let i = 0; i < NC; i++) { const cn = conns[i], v = Math.abs(connVal(cn, T)); if (v > (flowMax.get(cn.key) || 0)) flowMax.set(cn.key, v); }
+  for (let i = 0; i < NC; i++) { const cn = conns[i], v = connVal(cn, T), m = flowMax.get(cn.key);
+    mag[i] = m > 0 ? Math.abs(v) / m : 0;
+    const c = (cn.k >= K_W1 && cn.k <= K_W3) || cn.k === K_DNEW ? (v >= 0 ? POS_W : NEG_W) : cn.k === K_RET || cn.k === K_NB ? WB : cn.k === K_GATHER ? SRC : cn.k === K_INPUT ? EVT : INK; col[i * 3] = c[0]; col[i * 3 + 1] = c[1]; col[i * 3 + 2] = c[2]; }
+  pMag.needsUpdate = true; pCol.needsUpdate = true;
+}
+let lastLabelTxt = 0;
+function updateGroupLabels(now = 0) {
+  if (now - lastLabelTxt < 250) return; lastLabelTxt = now;
+  for (const gl of groupLabels) {
+    let m = 0; if (gl.kind === 'ch') m = norm.p[chName(gl.c)] || 0; else m = (gl.layer === 1 ? norm.l1 : norm.l2)[gl.g] || 0;
+    const t = gl.kind === 'ch' ? chName(gl.c) : SHORT[gl.g] + ' · ' + gl.n, b = gl.g === 'unused' ? '' : `max ${fmt(m)}`, html = `${t}<small>${b}</small>`;
+    if (gl.L.el.innerHTML !== html) gl.L.el.innerHTML = html; gl.L.cw = Math.max(t.length, b.length);
+  }
+}
+function onTrace(now = performance.now()) { traceStats(); updateFlows(); computeColours(); updateGroupLabels(now); gridDirty = true; refreshInfo(now); updateStatus(now); updateCaption(); }
+
+// =====================================================================================================
+// §9  phases, stepping, captions
+// =====================================================================================================
+const phaseDur = () => SPEEDS[speedIdx][0];
+function setPhase(p, t = 0) { phase = p; uT = t; computeColours(); gridDirty = true; updateCaption(); updatePills(); if (p === 0 || p === 9) updateStatus(0); }
+function newCycle() { stepWithKeys(focus.x, focus.y); rateSteps++; onTrace(); setPhase(0, playing ? 0 : 1); }
+const pills = PHASES.map((nm, i) => { const b = document.createElement('button'); b.innerHTML = nm + '<i></i>';
+  b.onclick = () => { if (runMode) setRun(false); setPhase(i, playing ? 0 : 1); }; $('phases').appendChild(b); return b; });
+function updatePills() { pills.forEach((b, i) => { b.classList.toggle('cur', !runMode && i === phase); b.firstElementChild.style.width = (!runMode && i === phase ? uT * 100 : 0) + '%'; }); }
+const unitBy = (U, nm) => U.find(u => u.name === nm);
+function cellWords(s, x, y) {
+  const b = (y * GW + x) * C, v = n => s[b + CH[n]], px = CACore.pixel(s, y * GW + x, C, CH, [0, 0, 0]);
+  const where = y < SH ? 'screen' : (x >= MX && x < MX + MS ? `map ${x - MX}, ${y - MY}` : 'HUD / gun area');
+  const rep = CH_NAMES.slice(48, 77).filter(n => v(n) > 0.5);
+  return `${where}${v('PL') > 0.5 ? ', player' : ''}${v('EN') > 0.5 ? ', enemy' : ''}${v('MD') > 0.5 ? (v('DO') > 0.5 ? ', open door' : ', closed door') : ''}, report bits ${rep.join(' ') || 'none'}, pixel (${px.join(', ')})`;
+}
+function updateCaption() {
+  const T = ca.trace, x = T.x, y = T.y, k = Math.round(T.old[CH.CLK]), cnt = (a, f) => { let n = 0; for (let i = 0; i < a.length; i++) if (f(a[i], i)) n++; return n; };
+  const keys = KEYS.filter((c, i) => T.old[CH.KW + i] > 0.5).map(c => c.toUpperCase()).join(' ') || 'none';
+  let s;
+  if (runMode) s = `Running continuously (${speedText()}). The flow shows cell (${x}, ${y}) at step ${T.t}, all phases at once. Keys this step: ${keys}.`;
+  else switch (phase) {
+    case 0: s = `Step ${T.t} (clock ${k}) · input. The page writes the seven key bits on all ${GW * GH} cells — the same numbers everywhere. Keys this step: ${keys}. Nothing else is input.`; break;
+    case 1: s = `Gather: cell (${x}, ${y}) reads three receptive fields: its own ${C} channels (1×1), the 3×3 of channels ${CH_NAMES[M.nb[0]]}..${CH_NAMES[M.nb[1] - 1]}, and the 8 cells ${M.FAR} away for the report channels ${CH_NAMES[F0]}..${CH_NAMES[F1 - 1]} (dilated 3×3).`; break;
+    case 2: s = `Layer 1: pre = Wc·own + Wn⊛3×3 + Wd⊛dilated + b1, composed exactly as fps/game.js (units 0–${M.Hf - 1} use all three, ${M.Hf}–${M.Hn - 1} the first two, the rest only their own cell). ${cnt(T.h1pre, v => v > 0)} of ${H1} are > 0 here.`; break;
+    case 3: s = `ReLU: ${cnt(T.h1pre, v => v < 0)} negative pre-activations become 0.`; break;
+    case 4: s = `Layer 2: ${NNZ[1]} non-zero weights — mostly ANDs gated by the clock phase (count ${k}).`; break;
+    case 5: s = `ReLU: ${cnt(T.h2, v => v > 0)} of ${H2} L2 units are > 0 at this cell.`; break;
+    case 6: s = `Layer 3: Δ = W3·h2 + b3 (b3 = 0), ${NNZ[2]} non-zero weights.`; break;
+    case 7: s = `No gate in this demo: no alive mask, no fire mask, no noise. The update is added to every cell, every step (fps/game.js: concat(x[…, 0], x[…, 1:] + upd)).`; break;
+    case 8: s = `Residual: ${CH_NAMES.slice(1).filter((n, c) => Math.abs(T.upd[c]) > 1e-6).slice(0, 8).map(n => `${n} ${fmt(T.old[CH[n]])} → ${fmt(T.nw[CH[n]])}`).join(', ') || 'nothing changes here this step'}. ALIVE is copied.`; break;
+    case 9: s = `Recolour: the sheet shows step ${T.t + 1}: every pixel is (R, G, B) × 255 of its cell, the map block included. This cell: ${cellWords(ca.state, x, y)}.`; break;
+  }
+  $('caption').textContent = s; $('stepLbl').textContent = 'step ' + (runMode || phase === 9 ? ca.t : ca.t - 1);
+}
+const speedText = () => { const r = SPEEDS[speedIdx][1]; return r === Infinity ? 'max (40 ms per frame budget) requested' : r + ' steps/s requested'; };
+let eqHTML = '';
+function updateEq() {      // the live equation of the selected node, from the real trace
+  const T = ca.trace, id = stickySel && stickySel.length === 1 ? stickySel[0] : -1, u = unitOf(id); let s = '';
+  if (u && !runMode) { const [layer, idx, un] = u, ph = layer === 1 ? 2 : 4, pre = layer === 1 ? T.h1pre[idx] : T.h2pre[idx], accv = layer === 1 ? acc1[idx] : acc2[idx];
+    const n = un.ins.length, k = byKind[layer - 1].filter(i => conns[i].b === idx && landed(i)).length;
+    if (phase === ph) s = `L${layer}#${idx} ${un.name}: Σ w·x over ${biasIn() ? n : k} of ${n} inputs${layer === 1 ? ' (Wc + Wn + Wd)' : ''} ${biasIn() ? '+ b ' + fmt(un.b) : '(so far)'} = ${fmt(accv)}`;
+    else if (phase === ph + 1) s = `L${layer}#${idx}: relu(${fmt(pre)}) = ${fmt(Math.max(0, pre))}${pre < 0 ? '  — clipped to 0' : ''}`;
+    else if (phase > ph + 1) s = `L${layer}#${idx} = relu(${fmt(pre)}) = ${fmt(Math.max(0, pre))}`; }
+  else if (id >= ND(1) && id < NN_(0) && !runMode) { const c = id - ND(1) + 1;
+    s = phase === 6 ? `Δ${chName(c)}: Σ w·h2 ${biasIn() ? '+ b3' : '(so far)'} = ${fmt(acc3[c - 1])}` : phase === 7 ? `Δ${chName(c)} = ${fmt(T.upd[c - 1])} (no gate, no noise: added as is)` : phase >= 8 ? `new ${chName(c)} = old ${fmt(T.old[c])} + Δ ${fmt(T.upd[c - 1])} = ${fmt(T.nw[c])}` : ''; }
+  else if (id >= NN_(0) && !runMode && phase >= 8) { const c = id - NN_(0); s = c ? `new ${chName(c)} = old ${fmt(T.old[c])} + Δ ${fmt(T.upd[c - 1])} = ${fmt(T.nw[c])}` : `ALIVE copied: ${fmt(T.old[0])}`; }
+  if (s !== eqHTML) { eqHTML = s; $('eq').textContent = s; }
+}
+function setRun(on) {
+  runMode = on; $('bRun').classList.toggle('on', on); lineUni.uRun.value = pUni.uRun.value = on ? 1 : 0;
+  if (on) { playing = true; $('bPlay').textContent = '❚❚'; } else { runStopAt = Infinity; newCycle(); }
+  updateCaption(); updatePills(); computeColours(); updSpeed(); updTransport(); gridDirty = true;
+}
+let winSteps = 0, winFrames = 0, winAt = 0, runStopAt = Infinity, stopWhen = null, stepAcc = 0, rate = 0, rateAt = 0, rateSteps = 0;
+
+// =====================================================================================================
+// §10  smart alpha
+// =====================================================================================================
+let isoMoving = true;
+const nodeIsoT = new Float32Array(NNODES).fill(1), nodeIsoC = new Float32Array(NNODES).fill(1);
+const connIsoT = new Float32Array(NC).fill(1), connIsoC = new Float32Array(NC).fill(1);
+const isDead = id => (id >= C && id < C + H1 && A.L1[id - C].g === 'unused') || (id >= C + H1 && id < C + H1 + H2 && A.L2[id - C - H1].g === 'unused');
+const mUp = new Uint8Array(NNODES), mDown = new Uint8Array(NNODES), mSel = new Uint8Array(NNODES), queue = new Int32Array(NNODES * 4);
+function bfs(mark, adj) {
+  let qh = 0, qt = 0; for (let i = 0; i < NNODES; i++) if (mSel[i]) queue[qt++] = i;
+  while (qh < qt) { const n = queue[qh++]; for (const [m] of adj[n]) if (!mark[m] && !mSel[m]) { mark[m] = 1; queue[qt++] = m; } }
+}
+function refreshIso() {
+  const s = hoverSel || stickySel;
+  mUp.fill(0); mDown.fill(0); mSel.fill(0);
+  if (!s || !s.length) { for (let i = 0; i < NNODES; i++) nodeIsoT[i] = isDead(i) ? 0.35 : 1; connIsoT.fill(1); }
+  else {
+    for (const id of s) mSel[id] = 1;
+    bfs(mUp, inAdj); bfs(mDown, outAdj);
+    for (let i = 0; i < NNODES; i++) nodeIsoT[i] = mSel[i] || mUp[i] || mDown[i] ? 1 : isDead(i) ? 0.2 : 0.45;     // off-path stays visible
+    for (let i = 0; i < NC; i++) { const cn = conns[i];
+      if (cn.src < 0) { connIsoT[i] = cn.k === K_INPUT ? 1 : 0.25; continue; }
+      const upPath = (mSel[cn.dst] || mUp[cn.dst]) && mUp[cn.src], downPath = (mSel[cn.src] || mDown[cn.src]) && mDown[cn.dst];
+      connIsoT[i] = upPath || downPath || (mSel[cn.src] && mSel[cn.dst]) ? 2.2 : 0.35; }
+  }
+  isoMoving = true;
+}
+function stepIso(dt) {
+  if (!isoMoving) return;
+  const k = reduceMotion ? 1 : 1 - Math.exp(-dt * 9); let moving = false;
+  for (let i = 0; i < NNODES; i++) { const d = nodeIsoT[i] - nodeIsoC[i]; if (Math.abs(d) > 0.002) { nodeIsoC[i] += d * k; moving = true; } else nodeIsoC[i] = nodeIsoT[i]; }
+  for (let i = 0; i < NC; i++) { const d = connIsoT[i] - connIsoC[i]; if (d === 0) continue;
+    let v = connIsoT[i]; if (Math.abs(d) > 0.002) { v = connIsoC[i] + d * k; moving = true; }
+    connIsoC[i] = v; lIso.fill(v, i * SEG * 2, (i + 1) * SEG * 2); pIso.array[i] = Math.min(1, v); }
+  lineIsoA.needsUpdate = true; pIso.needsUpdate = true; colourDirty = true; isoMoving = moving;
+}
+
+// =====================================================================================================
+// §11  picking, tooltip and the info panel
+// =====================================================================================================
+const ray = new THREE.Raycaster();
+const ndc = new THREE.Vector2(), pickList = [gridMesh, patchMesh, patchFarMesh, l1Mesh, l2Mesh, dMesh, nMesh, kernMesh];
+function pick(ev, withLines = true) {
+  ndc.set(ev.clientX / innerWidth * 2 - 1, -ev.clientY / innerHeight * 2 + 1); ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObjects(pickList, false)[0];
+  if (hit) { const o = hit.object, i = hit.instanceId;
+    if (o === gridMesh) return { kind: 'cell', x: i % GW, y: (i / GW) | 0 };
+    if (o === patchMesh) return { kind: 'node', id: IN((i / 9) | 0), tap: i % 9 };
+    if (o === l1Mesh) return { kind: 'node', id: NL1(i) }; if (o === l2Mesh) return { kind: 'node', id: NL2(i) };
+    if (o === dMesh) return { kind: 'node', id: ND(i + 1) }; if (o === nMesh) return { kind: 'node', id: NN_(i) };
+    if (o === patchFarMesh) return { kind: 'node', id: IN(F0 + ((i / 9) | 0)), tapFar: i % 9 };
+    if (o === kernMesh && kernUnit >= 0) return { kind: 'node', id: NL1(kernUnit) }; }
+  if (!withLines || detail === false) return null;      // at overview single weights are not on screen (aggregates are): no per-weight pick
+  ray.params.Line.threshold = 0.0035 * camera.position.distanceTo(controls.target);
+  for (const h of ray.intersectObject(lines, false)) { const ci = Math.floor(h.index / (SEG * 2)); if (connIsoC[ci] >= 0.5 && conns[ci].src >= 0) return { kind: 'conn', i: ci }; }
+  return null;
+}
+const unitOf = id => id >= C && id < C + H1 ? [1, id - C, A.L1[id - C]] : id >= C + H1 && id < C + H1 + H2 ? [2, id - C - H1, A.L2[id - C - H1]] : null;
+const nodeName = id => { const u = unitOf(id); if (u) return `L${u[0]}#${u[1]} ${u[2].name}`;
+  if (id < C) return `${chName(id)} (ch${id})`; if (id === GATE) return 'gate'; if (id < NN_(0)) return 'Δ' + chName(id - ND(1) + 1); return 'new ' + chName(id - NN_(0)); };
+const TAP_WORD = ['upper-left', 'upper', 'upper-right', 'left', 'own', 'right', 'lower-left', 'lower', 'lower-right'];
+const sgn = w => (w < 0 ? '− ' : '+ ') + fmt(Math.abs(w));
+function formula(terms, b, wrap) { const t = [...terms].sort((p, q) => Math.abs(q[1]) - Math.abs(p[1])), sh = t.slice(0, 10).map(([n, w]) => `${sgn(w)}·${n}`).join(' ');
+  return `${wrap}(${fmt(b)} ${sh}${t.length > 10 ? ` … +${t.length - 10} more` : ''})`; }
+const rows = (arr, cols) => '<table>' + arr.map(r => '<tr>' + r.map((v, i) => `<td class="${i >= cols ? 'n' : ''}">${v}</td>`).join('') + '</tr>').join('') + '</table>';
+const head = (title, g) => `<span class="x" id="infoX">×</span><div style="color:rgb(${(ACC[g] || INK).map(v => v * 255 | 0)})">${title}</div><div class="k">${GROUP_LABEL[g] || g || ''}</div><!--i3-->`;
+let pinned = null, lastInfo = 0;
+function infoHTML(o) {
+  const T = ca.trace, at = `cell (${T.x}, ${T.y}), step ${T.t}`;
+  if (o.kind === 'cell') { const s = displayBuf(), b = (o.y * GW + o.x) * C;
+    return head(`screen cell (${o.x}, ${o.y})`, 'ALIVE') + `<div>${cellWords(s, o.x, o.y)}</div>` +
+      rows(CH_NAMES.map((n, c) => [n, fmt(s[b + c])]), 1) + `<div class="k">double-click (or the focus tool) to follow this cell</div>`; }
+  if (o.kind === 'conn') { const cn = conns[o.i];
+    if (cn.k === K_W1) { const u = A.L1[cn.b], x = (cn.kind === 2 ? T.patchFar : T.patch)[cn.tap * C + cn.ch];
+      return head(`${['Wc (centre)', 'Wn (3×3)', 'Wd (dilated ' + M.FAR + ')'][cn.kind]}[ky=${(cn.tap / 3) | 0}, kx=${cn.tap % 3}, ${chName(cn.ch)}, unit ${cn.b}] = ${fmt(cn.w)}`, u.g) +
+        rows([['reads', `${chName(cn.ch)} of the ${cn.kind === 2 && cn.tap !== 4 ? 'cell ' + M.FAR + ' away, ' : ''}${TAP_WORD[cn.tap]}${cn.kind === 2 ? '' : ' cell'}`], ['into', `L1#${cn.b} ${u.name}`], ['x now', fmt(x)], ['x·w', fmt(x * cn.w)]], 1) + `<div class="k">${at}</div>`; }
+    if (cn.k === K_W2) return head(`W2[${cn.a} → ${cn.b}] = ${fmt(cn.w)}`, A.L2[cn.b].g) + rows([['from', 'L1#' + cn.a + ' ' + A.L1[cn.a].name],
+      ['into', 'L2#' + cn.b + ' ' + A.L2[cn.b].name], ['relu(h1) now', fmt(T.h1[cn.a])], ['h1·w', fmt(T.h1[cn.a] * cn.w)]], 1);
+    if (cn.k === K_W3) return head(`W3[${cn.a} → ${chName(cn.b)}] = ${fmt(cn.w)}`, A.L2[cn.a].g) + rows([['from', 'L2#' + cn.a + ' ' + A.L2[cn.a].name],
+      ['writes', 'Δ' + chName(cn.b)], ['relu(h2) now', fmt(T.h2[cn.a])], ['h2·w', fmt(T.h2[cn.a] * cn.w)]], 1);
+    if (cn.k === K_RES || cn.k === K_CH0) return head(`residual ${chName(cn.ch)}`, chGroup(cn.ch)) + `<div>${cn.ch ? 'old value carried to the new state (new = old + Δ)' : 'ALIVE is copied unchanged (fps/game.js concatenates x[…, 0] with x[…, 1:] + Δ)'}</div>` + rows([['old', fmt(T.old[cn.ch])]], 1);
+    if (cn.k === K_DNEW) return head('Δ' + chName(cn.ch), chGroup(cn.ch)) + rows([['Δ', fmt(T.upd[cn.ch - 1])], ['no gate, no noise', 'added as is']], 1);
+    return null; }
+  const id = o.id, u = unitOf(id);
+  if (u) { const [layer, idx, un] = u, pre = layer === 1 ? T.h1pre[idx] : T.h2pre[idx];
+    if (un.g === 'unused') return head(`L${layer}#${idx} unused`, 'unused') + `<div>${G_TEXT.unused}</div>`;
+    const deadNote = un.dead ? '<div style="color:#d08770">dead end: no outgoing weights — computed, but nothing downstream reads it.</div>' : '';
+    const terms = layer === 1 ? un.ins.map(e => [chName(e.c) + (e.kind === 2 ? '⁴' : '') + TAP_ARROW[e.tap], e.w]) : un.ins.map(e => [A.L1[e.i].name, e.w]);
+    const contrib = layer === 1 ? un.ins.map(e => [`${chName(e.c)}${e.kind === 2 ? '⁴' : ''}${TAP_ARROW[e.tap]}`, e.w, e.kind === 2 ? (T.inGridFar[e.tap] ? T.patchFar[e.tap * C + e.c] : 0) : (T.inGrid[e.tap] ? T.patch[e.tap * C + e.c] : 0)]) : un.ins.map(e => [`L1#${e.i} ${A.L1[e.i].name}`, e.w, T.h1[e.i]]);
+    contrib.sort((p, q) => Math.abs(q[1] * q[2]) - Math.abs(p[1] * p[2]));
+    const outs = layer === 1 ? un.outs.map(e => [`L2#${e.j} ${A.L2[e.j].name}`, fmt(e.w)]) : un.outs.map(e => ['Δ' + chName(e.c), fmt(e.w)]);
+    const twin = un.twin !== undefined ? `<div class="k">primed twin of L1#${un.twin}: together they form one ramp clamp(…, 0, 1)</div>` : '';
+    return head(`L${layer}#${idx} · ${un.name}`, un.g) + deadNote + `<div class="f">${formula(terms, un.b, 'relu')}</div>` + twin + (layer === 1 ? kernelHTML(un, T) : barsHTML(un.ins.map(e => [`L1#${e.i} ${A.L1[e.i].name}`, e.w, T.h1[e.i]]), un.ins.length, un.b, 'b2', 'pre-activation')) +
+      rows([['pre-activation', fmt(pre)], ['after ReLU', fmt(Math.max(0, pre))]], 1) + `<div class="k">${at}</div>` +
+      `<div class="k" style="margin-top:6px">incoming · ${un.ins.length} non-zero (top by |w·x|)</div>` +
+      rows([['input', 'w', 'x', 'w·x'], ...contrib.slice(0, 10).map(([n, w, x]) => [n, fmt(w), fmt(x), fmt(w * x)])], 1) +
+      `<div class="k" style="margin-top:6px">outgoing · ${outs.length} non-zero</div>` + rows(outs.slice(0, 10), 1) +
+      (un.g === 'shader' ? `<div style="margin-top:4px">colour vector into (R, G, B): (${[CH.R, CH.G, CH.B].map(c => fmt((un.outs.find(o => o.c === c) || { w: 0 }).w)).join(', ')})</div>` : '') +
+      `<div class="k" style="margin-top:6px">${(layer === 2 && G2_TEXT[un.g]) || G_TEXT[un.g] || ''}</div>`; }
+  const isIn = id < C, isD = id >= ND(1) && id < NN_(0), c = isIn ? id : isD ? id - ND(1) + 1 : id - NN_(0);
+  const writers = A.L2.filter(v => v.outs.some(e => e.c === c)), readers = A.L1.filter(v => v.ins.some(e => e.c === c));
+  let body = '';
+  if (isIn) { const v = tap => T.inGrid[tap] ? fmt(T.patch[tap * C + c]) : '0 pad';
+    body = `<div class="k">3×3 patch (row above first), ${at}</div>` + rows([[v(0), v(1), v(2)], [v(3), v(4), v(5)], [v(6), v(7), v(8)]], 0) +
+      `<div class="k" style="margin-top:6px">read by ${readers.length} L1 units (${S.ch1.filter(x => x === c).length} weights)</div>` +
+      rows(readers.slice(0, 12).map(r => [`L1#${r.h} ${r.name}`, r.ins.filter(e => e.c === c).map(e => (TAP_ARROW[e.tap] || '·') + fmt(e.w)).join(' ')]), 1); }
+  else if (isD) body = `<div class="f">${formula(writers.map(v => [v.name, v.outs.find(e => e.c === c).w]), M.b3[c - 1], 'Δ' + chName(c) + ' = ')}</div>` +
+    barsHTML(writers.map(v => [`L2#${v.j} ${v.name}`, v.outs.find(e => e.c === c).w, T.h2[v.j]]), writers.length, M.b3[c - 1], 'b3', 'Δ (layer 3 has no activation)') +
+    rows([['Δ', fmt(T.upd[c - 1])], ['no gate, no noise', 'added to every cell']], 1) + `<div class="k">${at}</div>`;
+  else body = rows([['old', fmt(T.old[c])], ['Δ (no gate)', c ? fmt(T.upd[c - 1]) : 'none (copied)'], ['new', fmt(T.nw[c])]], 1) + `<div class="k">${at}</div>`;
+  return head(`${isIn ? '' : isD ? 'Δ' : 'new '}${chName(c)} (ch${c})`, chGroup(c)) + `<div>${chText(chName(c))}</div>` + body +
+    (c ? `<div class="k" style="margin-top:6px">written by ${writers.length} L2 units via W3: ${writers.map(v => v.name + ' ' + sgn(v.outs.find(e => e.c === c).w)).join(', ')}</div>` : '<div class="k" style="margin-top:6px">never written by the network</div>');
+}
+// diverging colour for a weight: sign → hue (amber + / blue −), |w| / range → saturation
+const wCol = (w, m) => { const t = Math.min(1, Math.abs(w) / m), c = w > 0 ? POS_W : NEG_W; return `rgb(${[0, 1, 2].map(k => Math.round(255 * (0.13 + (c[k] - 0.13) * (0.25 + 0.75 * t)))).join(',')})`; };
+function kernelHTML(un, T) {       // every non-zero slice of this unit's three kernels, with the inputs it reads, the products and their sum
+  const m = Math.max(...un.ins.map(e => Math.abs(e.w))); let sum = 0, html = '';
+  const tbl = (cap, f, n) => `<table class="kern"><caption>${cap}</caption>` + [...Array(n).keys()].map(r => '<tr>' + [...Array(n).keys()].map(q => f(n === 1 ? 4 : r * 3 + q)).join('') + '</tr>').join('') + '</table>';
+  for (const sl of kernSlices(un)) { const c = sl.c, n = sl.kind === 0 ? 1 : 3;
+    const wt = tap => (un.ins.find(e => e.c === c && e.kind === sl.kind && e.tap === tap) || { w: 0 }).w;
+    const inG = tap => sl.kind === 2 ? T.inGridFar[tap] : T.inGrid[tap], x = tap => inG(tap) ? (sl.kind === 2 ? T.patchFar : T.patch)[tap * C + c] : 0;
+    const name = sl.kind === 0 ? `Wc[0, 0, ch ${c} ${chName(c)}, unit ${un.h}] 1×1 (own cell)`
+      : sl.kind === 1 ? `Wn[:, :, ch ${c - M.nb[0]} = ${chName(c)} (ch${c}), unit ${un.h}] 3×3 (centre slot structurally 0; the own cell is Wc)`
+      : `Wd[:, :, ch ${c - F0} = ${chName(c)} (ch${c}), unit ${un.h}] 3×3 dilated ${M.FAR}: taps at −${M.FAR}, 0, +${M.FAR} cells (centre slot 0)`;
+    html += `<div class="k" style="margin-top:6px">${name}</div>` +
+      tbl('weights', t => wt(t) ? `<td style="background:${wCol(wt(t), m)};color:#0c0d0f">${fmt(wt(t))}</td>` : '<td class="z">0</td>', n) +
+      tbl(sl.kind === 2 ? `x (${M.FAR} away)` : 'x', t => `<td>${inG(t) ? fmt(x(t)) : 'pad'}</td>`, n) +
+      tbl('w·x', t => { const v = wt(t) * x(t); sum += v; return wt(t) ? `<td>${fmt(v)}</td>` : '<td class="z">·</td>'; }, n);
+  }
+  return html + `<div class="f">Σ w·x ${fmt(sum)} + b ${fmt(un.b)} = ${fmt(sum + un.b)} (pre-activation) → relu = ${fmt(Math.max(0, sum + un.b))}</div>` +
+    `<div class="k">colour: <span class="sw" style="background:${wCol(-m, m)}"></span>−${fmt(m)} … <span class="sw" style="background:${wCol(m, m)}"></span>+${fmt(m)}; empty cells are taps whose weight is exactly 0</div>`;
+}
+function barsHTML(ins, nAll, b, bName, what) {   // incoming weight × activation = contribution, as bars, summing to the pre-activation
+  ins = ins.filter(r => r[2] !== 0); const tot = ins.reduce((a, r) => a + r[1] * r[2], 0);
+  const m = Math.max(1e-9, ...ins.map(r => Math.abs(r[1] * r[2]))); ins.sort((p, q) => Math.abs(q[1] * q[2]) - Math.abs(p[1] * p[2]));
+  return `<div class="k" style="margin-top:6px">contributions w·x of the ${ins.length} active inputs (of ${nAll} non-zero weights)</div><table>` +
+    ins.slice(0, 12).map(([n, w, x]) => `<tr><td>${n}</td><td class="n">${fmt(w)}×${fmt(x)}</td><td><span class="bar" style="width:${Math.round(70 * Math.abs(w * x) / m)}px;background:${w * x > 0 ? 'var(--pos)' : 'var(--neg)'}"></span> ${fmt(w * x)}</td></tr>`).join('') +
+    `</table>${ins.length > 12 ? `<div class="k">… ${ins.length - 12} smaller ones included in Σ</div>` : ''}<div class="f">Σ ${fmt(tot)} + ${bName} ${fmt(b)} = ${fmt(tot + b)} (${what})</div>`;
+}
+function showInfo(o, open = false) { let h = o && infoHTML(o), I = null; if (h) { try { I = info3(o); if (I && I.what) h = h.replace('<!--i3-->', i3HTML(I)); } catch (e) {} }
+  if (h) { const t1 = x => firstSentence(String(x).replace(/<[^>]+>/g, '')), v = objTxt(o); h = `<div class="cmp">${h.slice(0, h.indexOf('<!--i3-->') >= 0 ? h.indexOf('<!--i3-->') : h.indexOf('<div class="i3">') >= 0 ? h.indexOf('<div class="i3">') : 0)}${I && I.what ? `<div class="i3"><div><i>What is this:</i> ${t1(I.what)}</div><div><i>Where does it come from:</i> ${t1(I.from)}</div><div><i>What does it do:</i> ${t1(I.does)}</div></div>` : ''}${v ? `<div class="v">${v}</div>` : ''}<div class="more">click to expand ▾</div></div><div class="full">${h}</div>`; }
+  if (h && open) openInfoHalf();
+  $('infoBody').innerHTML = h ? tidyNums(h) : ''; if (h) $('infoBody').querySelectorAll('[id=infoX]').forEach(x => x.onclick = ev => { ev.stopPropagation(); pinned = null; stickySel = null; refreshIso(); $('infoBody').innerHTML = ''; }); }
+function showGroupInfo(gi) {
+  pinned = null;
+  if (gi.kind === 'chgroup') $('infoBody').innerHTML = head(`${gi.txt} · ch ${gi.lo}..${gi.hi}`, gi.gid) + `<div>${chText(gi.gid)}</div>`;
+  else if (gi.kind === 'row') $('infoBody').innerHTML = head(`${gi.name} · ch ${gi.a}..${gi.b}`, chName(gi.a)) + `<div>${[...Array(gi.b - gi.a + 1).keys()].map(k => chName(gi.a + k)).join(' ')}</div>`;
+  else if (gi.kind === 'ch') $('infoBody').innerHTML = head(`${chName(gi.c)} (ch${gi.c})`, chName(gi.c)) + `<div>${chText(chName(gi.c))}</div>`;
+  else $('infoBody').innerHTML = head(`layer ${gi.layer} · ${GROUP_LABEL[gi.g] || gi.g} · ${gi.n} units`, gi.g) + `<div>${((gi.layer === 2 && G2_TEXT[gi.g]) || G_TEXT[gi.g]) || ''}</div>`;
+  $('infoX').onclick = () => { stickySel = null; refreshIso(); $('infoBody').innerHTML = ''; };
+}
+function refreshInfo(now) { if (pinned && now - lastInfo > 200) { lastInfo = now; showInfo(pinned); } }
+const tip = $('tip');
+function objTxt(o) { let txt = '';
+  if (o?.kind === 'cell') txt = `(${o.x}, ${o.y}) · ${cellWords(displayBuf(), o.x, o.y)}`;
+  else if (o?.kind === 'node') { const T = ca.trace, u = unitOf(o.id); txt = nodeName(o.id);
+    if (u) txt += ' = ' + fmt(u[0] === 1 ? T.h1[u[1]] : T.h2[u[1]]);
+    else if (o.tapFar !== undefined) txt += ` · ${M.FAR} cells away ${TAP_ARROW[o.tapFar]} = ${T.inGridFar[o.tapFar] ? fmt(T.patchFar[o.tapFar * C + o.id]) : '0 (pad)'}`;
+    else if (o.id < C && o.tap !== undefined) txt += ` ${TAP_ARROW[o.tap] || 'own'} = ${T.inGrid[o.tap] ? fmt(T.patch[o.tap * C + o.id]) : '0 (pad)'}`;
+    else if (o.id === GATE) txt += ' × ' + T.gate; }
+  else if (o?.kind === 'conn') { const cn = conns[o.i]; txt = (['', 'W1', 'W2', 'W3'][cn.k] || 'path') + (cn.k <= K_W3 ? ' w = ' + fmt(cn.w) : '') + ' · ' + nodeName(cn.src) + ' → ' + nodeName(cn.dst); }
+  return txt; }
+const dwell = { key: null, timer: 0 };
+function dwellInfo(o) { const key = o ? JSON.stringify(o) : null; if (key === dwell.key) return; dwell.key = key; clearTimeout(dwell.timer); dwell.timer = 0;
+  if (o) dwell.timer = setTimeout(() => { dwell.timer = 0; if (!pinned && !fvOn) showInfo(o, true); }, 800); }
+function hoverAt(ev) {
+  const o = pick(ev); let txt = objTxt(o);
+  if (!o) { const a = aggAt(ev); if (a) txt = aggText(a); }
+  if (o?.kind === 'cell') { hbHide(); dwellInfo(o); }     // grid cells: no hover box; their details go to the inspector after 800 ms at rest
+  else if (!o && !txt) { const kg = keyAt(), dl = dialAt(); if (kg >= 0) hbHover('key:' + kg, () => keyTip(kg), ev); else if (dl) hbHover('dial', dialTip, ev); else hbHide(); }
+  else hbHover(o ? JSON.stringify(o) : 'agg:' + txt, () => sceneTip(o, txt), ev);
+  const hs = o?.kind === 'node' ? [o.id] : null;
+  if ((hs?.[0]) !== (hoverSel?.[0])) { hoverSel = hs; refreshIso(); }
+  if (o?.kind !== 'cell') dwellInfo(o);
+}
+
+// ---- hover info box: after ~350 ms at rest, a small box near the pointer (the click inspector stays the full version)
+const hb = { key: null, fn: null, timer: 0, shown: false, x: 0, y: 0, avoid: null };
+function hbPlace() {
+  const w = tip.offsetWidth, h = tip.offsetHeight, m = 6; let x = hb.x + 16, y = hb.y + 18;
+  const a = hb.avoid || { left: hb.x - 10, right: hb.x + 10, top: hb.y - 10, bottom: hb.y + 10 };
+  if (x + w > innerWidth - m) x = hb.x - 16 - w;
+  if (y + h > innerHeight - m) y = a.top - 8 - h;
+  if (hb.avoid && x < a.right && x + w > a.left && y < a.bottom && y + h > a.top) y = a.bottom + 8 + h > innerHeight - m ? a.top - 8 - h : a.bottom + 8;
+  tip.style.left = Math.max(m, Math.min(innerWidth - w - m, x)) + 'px'; tip.style.top = Math.max(m, Math.min(innerHeight - h - m, y)) + 'px';
+}
+function hbRender() { const h = hb.fn && hb.fn(); if (!h) { hbHide(); return; } tip.innerHTML = tidyNums(h); hbPlace(); tip.classList.add('on'); hb.shown = true; }
+function hbHover(key, fn, ev, avoid = null) {
+  hb.x = ev.clientX; hb.y = ev.clientY; hb.avoid = avoid; hb.fn = fn;
+  if (key !== hb.key) { hbHide(); hb.key = key; hb.fn = fn; hb.timer = setTimeout(hbRender, 800); }
+  else if (hb.shown) hbRender();      // follow the pointer, live value
+}
+function hbHide(block) { clearTimeout(hb.timer); hb.timer = 0; hb.key = block ? '#blocked' : null; hb.shown = false; tip.classList.remove('on'); }
+const hbBox = (name, what, val, src) => `<b>${name}</b><div class="k">${what}</div>${val !== undefined && val !== '' ? `<div>${val}</div>` : ''}${src ? `<div class="src">${src}</div>` : ''}`;
+const KEY_WORD = { W: 'forward', A: 'strafe left', S: 'back', D: 'strafe right', Q: 'turn left 90°', E: 'turn right 90°', F: 'fire' };
+// where a channel's value comes from when it is NOT the network's own update
+function chSource(c) {
+  const n = chName(c);
+  if (c === 0) return 'ALIVE: 1 on every cell from scene.bin; copied through unchanged (fps/game.js forward(): concat(x[…,0], …)); no mask uses it.';
+  if (/^K[A-Z]$/.test(n)) return `written by the page before every step: 1 on every cell while ${n[1]} is held, else 0 (fps/game.js step(keys)); never written by the network.`;
+  if (!written.has(c)) return 'loaded from scene.bin by the page (at load and on Restart); never written by the network (zero W3 column), so it keeps its scene value.';
+  return '';
+}
+const PAD_TXT = 'zero padding: this tap lies outside the 64×56 sheet and reads 0 (conv "same" padding, fps/game.js forward()).';
+const hb3 = (name, I, val) => `<b>${name}</b>${!I ? '' : `<div class="i3"><div><i>What is this:</i> ${I.what}</div><div><i>Where does it come from:</i> ${I.from}</div><div><i>What does it do:</i> ${I.does}</div></div>`}${val !== undefined && val !== '' ? `<div class="val">${val}</div>` : ''}`;
+const i3HTML = I => `<div class="i3"><div><i>What is this:</i> ${I.what}</div><div><i>Where does it come from:</i> ${I.from}</div><div><i>What does it do:</i> ${I.does}</div></div>`;
+const KW_ = ['1×1 own cell', '3×3', `dilated 3×3 (${M.FAR} cells)`];
+const topN = (arr, n = 3) => { const t = [...arr].sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])); return t.slice(0, n).map(([nm, w]) => `${nm} (w ${sgn(w)})`).join(', ') + (t.length > n ? ` … +${t.length - n} more` : ''); };
+const firstSentence = t => (t || '').split('. ')[0].replace(/\.$/, '') + '.';
+// the three facts of one picked object, derived from the real non-zero weights where it is a network part
+function info3(o) {
+  const T = ca.trace;
+  if (o.kind === 'cell') return { what: `sheet cell (${o.x}, ${o.y}) — ${o.y < SH ? 'a screen pixel cell (rows 0..' + (SH - 1) + ')' : 'a map cell (the ' + MS + '×' + MS + ' block below the screen)'}, ${C} channels`,
+    from: `its own state after the previous CA step (new = old + Δ of all ${C - 1} written channels); started from models/scene.bin; the page writes only the key bits K* before each step (fps/game.js step(keys))`,
+    does: `runs the same 3-layer network as every cell each step; its R, G, B channels are the pixel drawn in the demo; neighbours read it through their 3×3${CH_NAMES[F0] ? ' and dilated' : ''} taps. Click: it becomes the focused cell traced here.` };
+  if (o.kind === 'conn') { const cn = conns[o.i];
+    const W = ['', 'W1', 'W2', 'W3'][cn.k] || 'path';
+    if (cn.k >= K_W1 && cn.k <= K_W3) return { what: `one non-zero weight ${W} = ${fmt(cn.w)} (${nodeName(cn.src)} → ${nodeName(cn.dst)})${cn.k === K_W1 ? ', ' + KW_[cn.kind] + ' tap ' + TAP_WORD[cn.tap] : ''}`,
+      from: 'a constant from models/weights.bin (model.json layout); it never changes while the CA runs',
+      does: `multiplies the current value of ${nodeName(cn.src)} and adds the product into ${nodeName(cn.dst)}'s sum every step${cn.w > 0 ? ' (excites)' : ' (inhibits)'}` };
+    return { what: `structural path (${nodeName(cn.src)} → ${nodeName(cn.dst)})`, from: 'the update rule itself (residual add / copy), no weight', does: 'carries the value unchanged' }; }
+  const id = o.id, u = unitOf(id);
+  if (u) { const [L, idx, un] = u, g = GROUP_LABEL[un.g] || un.g;
+    const ins = L === 1 ? un.ins.map(e => [`${chName(e.c)} ${KW_[e.kind]}${e.kind ? ' ' + TAP_WORD[e.tap] : ''}`, e.w]) : un.ins.map(e => [`L1#${e.i} ${A.L1[e.i].name}`, e.w]);
+    const outs = L === 1 ? un.outs.map(e => [`L2#${e.j} ${A.L2[e.j].name}`, e.w]) : un.outs.map(e => [`Δ${chName(e.c)}`, e.w]);
+    return { what: `Layer-${L} unit #${idx} '${un.name}' (group ${g}): one ReLU neuron of the ${L === 1 ? 'perception convolution (' + (idx < M.Hf ? '1×1 + 3×3 + dilated 3×3' : idx < M.Hn ? '1×1 + 3×3' : '1×1 only') + ')' : '1×1 hidden layer'}`,
+      from: un.g === 'unused' ? 'nothing: all its incoming weights are 0' : `${ins.length} non-zero ${L === 1 ? 'kernel taps of the focused cell\'s neighbourhood' : 'W2 weights from layer-1 units'}: ${topN(ins)}; bias b${L} = ${fmt(un.b)} (weights.bin)`,
+      does: un.dead || !outs.length ? 'nothing downstream: it has no outgoing weights (dead end), so its value is computed but never read'
+        : `${firstSentence((L === 2 && G2_TEXT[un.g]) || G_TEXT[un.g])} Output relu(Σ w·x + b) goes to ${outs.length} ${L === 1 ? 'layer-2 units' : 'update channels'}: ${topN(outs)}` }; }
+  if (id < C) { const n = chName(id), far = o.tapFar !== undefined, tp = far ? o.tapFar : (o.tap ?? 4), ok = far ? T.inGridFar[tp] : T.inGrid[tp], kind = far ? 2 : tp === 4 ? 0 : 1;
+    const where = far ? `the cell ${M.FAR} away ${TAP_WORD[tp]}` : tp === 4 ? 'the focused cell itself' : `the ${TAP_WORD[tp]} neighbour of the focused cell`;
+    const writers = A.L2.filter(v => v.outs.some(e => e.c === id)).map(v => [`L2#${v.j} ${v.name}`, v.outs.find(e => e.c === id).w]);
+    const readers = A.L1.filter(v => v.ins.some(e => e.c === id && e.kind === kind && (kind === 0 || e.tap === tp))).map(v => [`L1#${v.h} ${v.name}`, v.ins.find(e => e.c === id && e.kind === kind && (kind === 0 || e.tap === tp)).w]);
+    return { what: `state channel ${id} '${n}' of ${where} — ${chText(n)}`,
+      from: !ok ? PAD_TXT : chSource(id) || `that cell's own previous state: last step's new = old + Δ${n}, Δ written by ${writers.length} L2 units via W3 (${topN(writers)})`,
+      does: readers.length ? `read through the ${KW_[kind]} kernel by ${readers.length} L1 units: ${topN(readers)}` : `no L1 unit reads it through this tap (weight exactly 0); it only carries over in the residual` }; }
+  if (id === GATE) return null;                          // no gate in this model: nothing to describe
+  if (id < NN_(0)) { const c = id - ND(1) + 1, n = chName(c), writers = A.L2.filter(v => v.outs.some(e => e.c === c)).map(v => [`L2#${v.j} ${v.name}`, v.outs.find(e => e.c === c).w]);
+    return { what: `update Δ${n} of channel ${c} (layer-3 output column ${c - 1}; no activation, b3 = ${fmt(M.b3[c - 1])})`,
+      from: writers.length ? `${writers.length} W3 weights from layer-2 units: ${topN(writers)}` : 'nothing: the W3 column is all zero, so Δ = 0',
+      does: `is added as is (no fire mask, no noise) to the old ${n} of the focused cell: new ${n} = old + Δ` }; }
+  const c = id - NN_(0), n = chName(c), readers = A.L1.filter(v => v.ins.some(e => e.c === c)).length;
+  return { what: `new value of channel ${c} '${n}' in the focused cell, after this step`,
+    from: c === 0 ? 'copied unchanged from the old ALIVE (fps/game.js concatenates x[…, 0] with x[…, 1:] + Δ)' : written.has(c) ? `old ${n} (residual) + Δ${n} from layer 3` : `old ${n} only (Δ = 0: ${chSource(c) || 'no update weights'})`,
+    does: `becomes this cell's state for the next step (the write-back arrow to the grid); next step ${readers} L1 units read it in this cell${c >= M.nb[0] && c < M.nb[1] ? ' and in its 8 neighbours (3×3)' : ''}${c >= F0 && c < F1 ? ` and in the cells ${M.FAR} away (dilated)` : ''}${c === CH.R || c === CH.G || c === CH.B ? '; it is also one of the pixel\'s R, G, B' : ''}` };
+}
+function sceneTip(o, txt) {
+  const T = ca.trace;
+  if (!o) { const a = aggAt.last; return a ? hb3('overview strand', { what: `an aggregate strand standing for ${a.n} real non-zero ${['', 'W1', 'W2', 'W3'][a.k]} weights, all ${a.pos ? 'positive' : 'negative'}`,
+    from: `the outputs of ${a.sg.split(':')[1]} (constants from models/weights.bin; Σ|w| = ${fmt(a.sw)})`, does: `carries their summed effect into ${a.dg.split(':')[1]}; zoom in or select a node to see each single weight` }) : hb3(txt, { what: txt, from: '', does: '' }); }
+  if (o.kind === 'cell') { const b = displayBuf(), i = (o.y * GW + o.x) * C;
+    return hb3(`cell (${o.x}, ${o.y})`, info3(o), (view >= 0 ? `${chName(view)} = ${fmt(b[i + view])} · ` : '') + cellWords(b, o.x, o.y)); }
+  if (o.kind === 'conn') return hb3((['path', 'W1', 'W2', 'W3'][conns[o.i].k] || 'path') + ' weight', info3(o));
+  if (o.kind !== 'node') return '';
+  const id = o.id, u = unitOf(id), I = info3(o);
+  if (u) return hb3(nodeName(id), I, `value now = ${fmt(u[0] === 1 ? T.h1[u[1]] : T.h2[u[1]])} (pre-activation ${fmt(u[0] === 1 ? T.h1pre[u[1]] : T.h2pre[u[1]])})`);
+  if (id < C) { if (o.tapFar !== undefined) return hb3(`${chName(id)}, ${M.FAR} cells ${TAP_WORD[o.tapFar]}`, I, T.inGridFar[o.tapFar] ? 'value now = ' + fmt(T.patchFar[o.tapFar * C + id]) : 'value now = 0 (pad)');
+    const tp = o.tap ?? 4; return hb3(`${chName(id)} (ch${id}) · ${TAP_WORD[tp]}`, I, T.inGrid[tp] ? 'value now = ' + fmt(T.patch[tp * C + id]) : 'value now = 0 (pad)'); }
+  if (id === GATE) return '';
+  if (id < NN_(0)) { const c = id - ND(1) + 1; return hb3(nodeName(id), I, T.upd ? 'value now = ' + fmt(T.upd[c - 1]) : ''); }
+  const c = id - NN_(0); return hb3(nodeName(id), I, T.nw ? `value now = ${fmt(T.nw[c])} (old ${fmt(T.old[c])})` : '');
+}
+function keyAt() { const h = ray.intersectObjects(keyMeshes, false)[0]; return h ? keyMeshes.indexOf(h.object) : -1; }
+function dialAt() { const p = ray.ray.intersectPlane(gridPlane, tmpV3h); return p && Math.hypot(p.x - DIAL.x, p.y - DIAL.y) < DIAL.r * 1.1; }
+const tmpV3h = new THREE.Vector3();
+function keyTip(i) { const k = KEYS[i], on = keysNow().has(k);
+  const K = k.toUpperCase(), readers = A.L1.filter(v => v.ins.some(e => e.c === CH['K' + K])).map(v => [`L1#${v.h} ${v.name}`, v.ins.find(e => e.c === CH['K' + K]).w]);
+  return hb3(`key ${K} → K${K} (ch${CH['K' + K]})`, { what: `the keyboard key ${K} (${KEY_WORD[K] || ''}) and its input register K${K}`,
+    from: `your keyboard (or the latch button in the side panel); written by the page on every cell before every step: 1 while ${K} is held (fps/game.js step(keys)); the network never writes it`,
+    does: `read in the own cell by ${readers.length} L1 units (${topN(readers)}), which latch it into the memory register Q${K} until the world tick uses it` }, on ? 'value now: held = 1' : 'value now: up = 0'); }
+function dialTip() { const s = ca.state, k = Math.round(s[(focus.y * GW + focus.x) * C + CH.CLK]);
+  return hb3('clock CLK', { what: `the shared clock register CLK (period T = ${PER}), drawn as a dial`, from: 'kept by the network itself: the clock L2 units add +1 each step and wrap on the tick; starts from scene.bin',
+    does: 'sequences the world: reach flood on counts 0–13, report emit 4–23, latch 24, world tick 25 (moves, shots, enemies every 3rd tick via EPH)' }, `count ${k} · EPH ${fmt(s[(focus.y * GW + focus.x) * C + CH.EPH])}`); }
+function labelTip(el, f) {
+  const gi = f && f.info;
+  if (!gi) return el._tip ? () => hbBox(el._tip.split(' · ')[0], el._tip.split(' · ').slice(1).join(' · ')) : null;
+  if (gi.kind === 'ch') return () => { const T = ca.trace; return hb3(`${chName(gi.c)} (ch${gi.c})`, info3({ kind: 'node', id: gi.c, tap: 4 }), T.inGrid[4] ? 'value now = ' + fmt(T.patch[4 * C + gi.c]) : ''); };
+  if (gi.kind === 'row') return () => hb3(`${gi.name} · ch ${gi.a}..${gi.b}`, { what: `a row of ${gi.b - gi.a + 1} state channels: ${[...Array(gi.b - gi.a + 1).keys()].map(k => chName(gi.a + k)).join(' ')}`,
+    from: gi.name.startsWith('keys') ? 'written by the page before every step (fps/game.js step(keys))' : gi.name === 'static' ? 'loaded from models/scene.bin; never written by the network' : 'the focused cell\'s previous state, updated each step by layer 3 (new = old + Δ)',
+    does: 'read by the layer-1 kernels; hover a single channel for its readers' });
+  if (gi.kind === 'ugroup') return () => hb3(`layer ${gi.layer} · ${GROUP_LABEL[gi.g] || gi.g}`, { what: `${gi.n} layer-${gi.layer} units of group ${GROUP_LABEL[gi.g] || gi.g}`,
+    from: gi.layer === 1 ? 'the focused cell\'s perception patch through their non-zero kernel taps' : 'layer-1 units through W2', does: (((gi.layer === 2 && G2_TEXT[gi.g]) || G_TEXT[gi.g]) || '') });
+  return null;
+}
+
+// =====================================================================================================
+// §12  input: the keys (as in the demo), grid view, focus, UI controls
+// =====================================================================================================
+let downXY = null, view = -1;
+const events = [];
+function logEvent(txt) { events.unshift(`step ${ca.t}: ${txt}`); events.length = Math.min(events.length, 4); $('events').innerHTML = events.join('<br>'); }
+function stepWithKeys(fx = -1, fy = -1) { CACore.writeKeys(ca.state, CH, KEYS, keysNow(), GW * GH); ca.step(fx, fy); }   // fps/game.js step(keys)
+function setFocus(x, y) { focus.x = Math.max(0, Math.min(GW - 1, x)); focus.y = Math.max(0, Math.min(GH - 1, y)); ca.retrace(focus.x, focus.y); refocusGeometry(); onTrace(); }
+const cvs = renderer.domElement;
+cvs.addEventListener('pointerdown', ev => { hbHide(true); downXY = [ev.clientX, ev.clientY]; }, true);
+let hoverT = 0;
+cvs.addEventListener('pointermove', ev => { if (ev.buttons) { hbHide(true); return; } const now = performance.now(); if (now - hoverT > 60) { hoverT = now; hoverAt(ev); } });
+cvs.addEventListener('pointerleave', () => { hbHide(); dwellInfo(null); if (hoverSel) { hoverSel = null; refreshIso(); } });
+addEventListener('pointerup', ev => {
+  if (!downXY || ev.target !== cvs || Math.hypot(ev.clientX - downXY[0], ev.clientY - downXY[1]) > 4) return;
+  const o = pick(ev);
+  if (o?.kind === 'cell') { setFocus(o.x, o.y); pinned = o; showInfo(o, true); frameCell(o.x, o.y); }
+  else if (o) { pinned = o; showInfo(o, true); if (o.kind === 'node') { stickySel = [o.id]; hoverSel = null; refreshIso(); frameNode(o); } }
+  else { const hd = headAt(ev); if (hd) { hd.click(); return; }     // the layer headers sit under the canvas: forward their clicks
+    const wasZoomed = fullOn; pinned = null; stickySel = null; hoverSel = null; refreshIso(); $('infoBody').innerHTML = '';
+    if (wasZoomed) { view_('all'); return; }      // click out: fly back to the full view
+    const a = aggAt(ev); if (a) { $('infoBody').innerHTML = `<div>${aggText(a)}</div><div class="k">At overview each strand stands for this many real non-zero weights of one sign between two groups; zoom in or select a node to see every single one.</div>`; return; }
+    const r = ray.intersectObjects(regionPlanes, false)[0]; if (r) { const k = r.object.userData.k; view_(k); if (k === 'l1') fvOpen(); } }     // empty space inside a layer: zoom to it
+});
+function headAt(ev) { for (const L of labels) if (L.role === 'head' && L.obj.visible) { const r = L.el.getBoundingClientRect();
+  if (ev.clientX >= r.left && ev.clientX <= r.right && ev.clientY >= r.top && ev.clientY <= r.bottom) return L.el; } return null; }
+function updateKeyGlyph() { const k = keysNow(); KEYS.forEach((c, i) => { keyMeshes[i].material.color.setRGB(...(k.has(c) ? EVT : BASE), THREE.SRGBColorSpace); $('k' + c).classList.toggle('on', k.has(c)); }); }
+document.querySelectorAll('button.key').forEach(b => b.onclick = () => { const k = b.dataset.k; latched.has(k) ? latched.delete(k) : latched.add(k); updateKeyGlyph(); logEvent(`${k.toUpperCase()} ${latched.has(k) ? 'latched on' : 'released'}`); });
+function restart(why) { ca.load(SCENE); ca.prev.set(ca.state); logEvent(why); gridDirty = true; if (runMode) { ca.retrace(focus.x, focus.y); onTrace(); } else newCycle(); }
+$('bRestart').onclick = e => { restart('restart: scene.bin reloaded'); e.target.blur(); };
+const vsel = $('view');
+vsel.innerHTML = '<option value="-1">pixels (R, G, B) as the demo</option>' + CACore.IN_GROUPS.map(([g, a, b]) => `<optgroup label="${g}">` + Array.from({ length: b - a + 1 }, (_, k) => `<option value="${a + k}">ch${a + k} · ${chName(a + k)}</option>`).join('') + '</optgroup>').join('');
+function setView(v) { view = v; vsel.value = String(v); gridDirty = true; }
+vsel.onchange = () => { setView(+vsel.value); vsel.blur(); };
+let lastStatus = 0;
+function updateStatus(now) {     // fps/game.js panels(): what the page reads
+  if (now && now - lastStatus < 250) return; lastStatus = now;
+  const s = displayBuf(), p = CACore.panels(s, meta), keys = KEYS.filter(k => keysNow().has(k)).join(' ').toUpperCase() || 'none';
+  $('status').innerHTML = [`cells <b>${GW} x ${GH} = ${GW * GH}</b>, ${C} channels`, `steps <b>${runMode || phase === 9 ? ca.t : Math.max(0, ca.t - 1)}</b>  (${Math.round(rate)}/s)`,
+    `clock <b>${p.clk}</b> / ${PER - 1}   ${p.eph > meta.ENEMY_EVERY - 1.5 ? 'enemies move on this tick' : 'enemies move in ' + (meta.ENEMY_EVERY - 1 - p.eph) + ' more ticks'}`,
+    `key state <b>${keys}</b>`, `HP <b>${p.hp}</b>${p.hp < 0.5 ? '  dead' : ''}`, `player <b>${p.player ? p.player.join(', ') : '-'}</b>  facing <b>${p.head}</b>`,
+    `enemies alive <b>${p.enemies}</b>   doors open <b>${p.doors}</b>`, `cells reached <b>${p.reach}</b>  (enemy path flood)`, `cells with report <b>${p.report}</b>`].join('<br>');
+}
+const pause = () => { playing = false; $('bPlay').textContent = '▶'; };
+function setDis(id, dis, why) { const el = $(id); el.classList.toggle('dis', dis); el.setAttribute('aria-disabled', dis ? 'true' : 'false');
+  if (el.tagName !== 'SPAN') el.disabled = dis; if (el.dataset.t === undefined) el.dataset.t = el.title || ''; el.title = dis ? why : el.dataset.t; }
+function updTransport() { const r = runMode, a = 'disabled while running continuously: switch "run continuously" off to step', b = 'only active while running continuously: switch "run continuously" on';
+  for (const id of ['bPlay', 'bPrev', 'bNext', 'bStep']) setDis(id, r, a);
+  for (const id of ['bRRestart', 'bRPlay', 'speed', 'speedLbl']) setDis(id, !r, b);
+  $('bRPlay').textContent = playing ? '⏸ pause' : '▶ play'; }
+$('bRRestart').onclick = e => { if (!runMode) return; restart('restart: scene.bin reloaded'); playing = true; runStopAt = Infinity; $('bPlay').textContent = '❚❚'; updTransport(); e.target.blur(); };
+$('bRPlay').onclick = e => { if (!runMode) return; playing = !playing; if (playing) runStopAt = Infinity; $('bPlay').textContent = playing ? '❚❚' : '▶'; updTransport(); e.target.blur(); };
+$('bPlay').onclick = () => { if (runMode) return; playing = !playing; $('bPlay').textContent = playing ? '❚❚' : '▶'; if (playing && !runMode && uT >= 1) uT = 0; };
+$('bPrev').onclick = () => { if (runMode) return; if (runMode) setRun(false); pause(); if (phase > 0) setPhase(phase - 1, 1); };
+$('bNext').onclick = () => { if (runMode) return; if (runMode) setRun(false); pause(); if (phase < 9) setPhase(phase + 1, 1); else { newCycle(); setPhase(0, 1); } };
+$('bStep').onclick = () => { if (runMode) return; if (runMode) setRun(false); pause(); newCycle(); setPhase(9, 1); };
+$('bRun').onclick = () => setRun(!runMode);
+const speedEl = $('speed');
+function updSpeed() { speedIdx = +speedEl.value; $('speedLbl').textContent = runMode ? speedText() + (achievedTxt ? ' · ' + achievedTxt : '') : SPEEDS[speedIdx][0] + ' s / phase'; }
+let achievedTxt = '';
+speedEl.oninput = updSpeed; speedEl.onchange = () => speedEl.blur();
+// fps/game.js: keydown adds the key to the held set, keyup removes it, window blur clears; 'p' toggles pause. Here also: space play, , . phases
+addEventListener('keydown', e => { const k = e.key.toLowerCase();
+  if (KEYS.includes(k)) { if (!held.has(k)) { held.add(k); updateKeyGlyph(); logEvent(`key ${k.toUpperCase()} down`); } e.preventDefault(); }
+  else if (k === 'p' || e.key === ' ') { e.preventDefault(); (runMode ? $('bRPlay') : $('bPlay')).click(); } else if (k === 'r' && runMode) $('bRRestart').click(); else if (e.key === '.' && !runMode) $('bNext').click(); else if (e.key === ',' && !runMode) $('bPrev').click();
+  else if (e.key === 'Escape') { pinned = null; stickySel = null; refreshIso(); $('infoBody').innerHTML = ''; $('mat').style.display = 'none'; view_('all'); }
+  else if (e.key.length === 1 && '123456'.includes(e.key)) view_(['grid', 'patch', 'l1', 'l2', 'out', 'all'][+e.key - 1]); });
+addEventListener('keyup', e => { const k = e.key.toLowerCase(); if (held.delete(k)) updateKeyGlyph(); });
+addEventListener('blur', () => { held.clear(); updateKeyGlyph(); });
+
+// =====================================================================================================
+// §13  camera flights and the story tours
+// =====================================================================================================
+const fly = { t: 1, p0: V(), p1: V(), t0: V(), t1: V() };
+function flyTo(pos, tgt, dur = 1.2) { fly.p0.copy(camera.position); fly.t0.copy(controls.target); fly.p1.copy(pos); fly.t1.copy(tgt); fly.t = reduceMotion ? 1 : 0; fly.dur = dur;
+  fly.arc = Math.min(6, 0.18 * fly.p0.distanceTo(fly.p1));
+  if (reduceMotion) { camera.position.copy(pos); controls.target.copy(tgt); } }
+const REGIONS = { left: { x0: GL - 0.4, x1: PX + 2.4 }, hidden: { x0: L1X - LY1.w / 2 - 1.8, x1: L2X + LY2.w / 2 + 0.4 }, right: { x0: L2X - LY2.w / 2 - 1.2, x1: NX + 2.4 } };
+Object.assign(REGIONS, { grid: { x0: GL - 0.4, x1: GL + GW * GC + 0.4 }, patch: { x0: PX - 6 * TS - 1.4, x1: PX + 6 * TS + 0.3 },
+  l1: { x0: L1X - LY1.w / 2 - 2.9, x1: L1X + LY1.w / 2 + 0.3 }, l2: { x0: L2X - LY2.w / 2 - 1.4, x1: L2X + LY2.w / 2 + 0.3 }, out: { x0: DX - 12 * OS / 2 - 0.6, x1: NX + 12 * OS / 2 + 0.6 } });
+for (const r of Object.values(REGIONS)) { r.y0 = -PANEL_TOP - 1.0; r.y1 = PANEL_TOP + 1.6; }
+// tour framings: fit a region of the pipeline into the unobstructed rect (right of the side panel, above the bar, left of the info panel)
+function frameBox(b) {
+  const W = innerWidth, H = innerHeight, l = $('left').getBoundingClientRect(), bar = $('bar').getBoundingClientRect(), info = $('info');
+  const infoW = $('infoBody').innerHTML && !info.classList.contains('min') ? info.getBoundingClientRect().width + 14 : 0;
+  let x0 = Math.max(0, l.right || 0) + 12, x1 = W - 16 - infoW, y0 = 50, y1 = (bar.top || H) - 8;
+  if (x1 - x0 < W * 0.3) { x0 = 0; x1 = W; }
+  const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const d = Math.max((b.x1 - b.x0) * H / ((x1 - x0) * 0.95), (b.y1 - b.y0) * H / ((y1 - y0) * 0.95)) / t, ppu = H / (t * d);
+  const cx0 = (Math.max(0, l.right || 0) + 12 + W - 16) / 2, want = (x0 + x1) / 2;          // the projection centre (view offset) vs the centre we want
+  const tgt = V().set((b.x0 + b.x1) / 2 + (cx0 - want) / ppu, (b.y0 + b.y1) / 2, 0);
+  flyTo(V().copy(tgt).addScaledVector(HOME_DIR, d), tgt);
+}
+const view_ = k => { if (k !== 'l1') fvClose(); return k === 'all' ? flyTo(HOME.pos, HOME.tgt) : frameBox(REGIONS[k]); };
+function openMatrix(which) {   // rows = inputs, cols = outputs; only the non-zero weights are coloured; group boundaries ruled
+  const rowsU = which === 2 ? A.L1.filter(u => !u.dead) : A.L2, cols = which === 2 ? A.L2.map(u => u.j) : [...Array(C - 1).keys()].map(c => c + 1);
+  const cv = $('matC'), z = which === 2 ? 3 : 6, ctx = cv.getContext('2d'); cv.width = cols.length * z; cv.height = rowsU.length * z;
+  ctx.fillStyle = theme === 'light' ? '#f6f4ef' : '#0c0d0f'; ctx.fillRect(0, 0, cv.width, cv.height);
+  let m = 0; for (const u of rowsU) for (const o of u.outs) m = Math.max(m, Math.abs(o.w));
+  const colIdx = new Map(cols.map((c, i) => [c, i]));
+  rowsU.forEach((u, r) => { for (const o of u.outs) { const ci = colIdx.get(which === 2 ? o.j : o.c); if (ci === undefined) continue; ctx.fillStyle = wCol(o.w, m); ctx.fillRect(ci * z, r * z, z, z); } });
+  ctx.strokeStyle = theme === 'light' ? '#b5b0a6' : '#3a3d42'; ctx.lineWidth = 1;
+  rowsU.forEach((u, r) => { if (r && rowsU[r - 1].g !== u.g) { ctx.beginPath(); ctx.moveTo(0, r * z + 0.5); ctx.lineTo(cv.width, r * z + 0.5); ctx.stroke(); } });
+  cols.forEach((j, ci) => { if (ci && (which === 2 ? A.L2[cols[ci - 1]].g !== A.L2[j].g : grpOfCh(cols[ci - 1]) !== grpOfCh(j))) { ctx.beginPath(); ctx.moveTo(ci * z + 0.5, 0); ctx.lineTo(ci * z + 0.5, cv.height); ctx.stroke(); } });
+  $('matT').textContent = which === 2 ? `W2 · ${rowsU.length} used L1 units (rows) × ${cols.length} L2 units (cols) · ${NNZ[1]} non-zero` : `W3 · ${rowsU.length} L2 units (rows) × ${cols.length} channels ${chName(1)}..${chName(C - 1)} (cols) · ${NNZ[2]} non-zero`;
+  $('matI').textContent = 'wheel = zoom · hover a cell for its weight · rules = group boundaries · colour: sign, saturation ∝ |w| · dark = exactly 0';
+  let zoom = 1; cv.style.transform = 'scale(1)';
+  cv.onwheel = e => { e.preventDefault(); zoom = Math.max(1, Math.min(8, zoom * (e.deltaY < 0 ? 1.25 : 0.8))); cv.style.transform = `scale(${zoom})`; };
+  cv.onmousemove = e => { const r = cv.getBoundingClientRect(), ci = Math.floor((e.clientX - r.left) / r.width * cols.length), ri = Math.floor((e.clientY - r.top) / r.height * rowsU.length);
+    const u = rowsU[ri]; if (!u || ci < 0 || ci >= cols.length) return; const o = u.outs.find(o => (which === 2 ? o.j : o.c) === cols[ci]);
+    $('matI').textContent = which === 2 ? `L1#${u.h} ${u.name} (${u.g}) → L2#${cols[ci]} ${A.L2[cols[ci]].name} (${A.L2[cols[ci]].g}): ${o ? fmt(o.w) : '0'}` : `L2#${u.j} ${u.name} (${u.g}) → Δ${chName(cols[ci])}: ${o ? fmt(o.w) : '0'}`; };
+  $('mat').style.display = 'block';
+}
+$('mW2').onclick = () => openMatrix(2); $('mW3').onclick = () => openMatrix(3); $('matX').onclick = () => { $('mat').style.display = 'none'; };
+const regionPlanes = ['grid', 'patch', 'l1', 'l2', 'out'].map(k => { const r = REGIONS[k];
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(r.x1 - r.x0, r.y1 - r.y0), new THREE.MeshBasicMaterial({ visible: false }));
+  m.position.set((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2, -0.3); m.userData.k = k; scene.add(m); return m; });
+function frameIds(ids) {      // the bounding box of these nodes and of everything wired straight into / out of them
+  const b = { x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity }, grow = p => { if (!p) return; b.x0 = Math.min(b.x0, p.x); b.x1 = Math.max(b.x1, p.x); b.y0 = Math.min(b.y0, p.y); b.y1 = Math.max(b.y1, p.y); };
+  for (const id of ids) { grow(nodePos[id]); for (const [m] of inAdj[id]) grow(nodePos[m]); for (const [m] of outAdj[id]) grow(nodePos[m]); }
+  if (!isFinite(b.x0)) return; const pad = 0.7; frameBox({ x0: b.x0 - pad - (ids.some(id => id >= C && id < C + H1) ? 2.8 : 0.8), x1: b.x1 + pad, y0: b.y0 - pad, y1: b.y1 + pad + 0.6 });
+}
+function nodeWorldPos(o) {
+  if (o.id < C && o.tapFar !== undefined) return farCellPos(o.id, o.tapFar, V());
+  if (o.id < C) return patchCellPos(o.id, o.tap ?? 4, V());
+  return V().copy(nodePos[o.id]);
+}
+function frameNode(o) {      // cinematic close-up: the node fills a good part of the free area, its first in / out strands visible
+  const p = nodeWorldPos(o), dia = o.id < C ? 0.2 : o.id < C + H1 ? 0.12 : 0.19, hy = dia * 5;   // node ≈ 10% of the free height: neighbours + first strands in view
+  frameBox({ x0: p.x - hy * 1.6, x1: p.x + hy * 1.6, y0: p.y - hy, y1: p.y + hy });
+}
+function frameCell(x, y) { const p = cellPos(x, y, V()), r = 8 * GC; frameBox({ x0: p.x - r, x1: p.x + r, y0: p.y - r, y1: p.y + r }); }
+$('bHome').onclick = e => { view_('all'); e.target.blur(); };
+let fullOn = false;
+$('fullBtn').onclick = e => { pinned = null; stickySel = null; hoverSel = null; refreshIso(); view_('all'); e.target.blur(); };
+let busy = false;
+function caption(title, html) { $('tourTxt').innerHTML = `<b>${title}</b><br>${html}`; const tc = $('tourCap'); tc.style.display = 'block';
+  tc.style.bottom = Math.max(12, innerHeight - ($('bar').getBoundingClientRect().top || innerHeight) + 8) + 'px'; }
+$('tourX').onclick = () => { $('tourCap').style.display = 'none'; };
+const groupIds = (layer, g) => (layer === 1 ? A.L1 : A.L2).filter(u => u.g === g).map(u => layer === 1 ? NL1(u.h) : NL2(u.j));
+function selectIds(ids) { stickySel = ids; hoverSel = null; refreshIso(); }
+const at = (s, i, n) => s[i * C + CH[n]], clkNow = () => at(ca.state, 0, 'CLK');
+const mapCells = () => { const o = []; for (let y = MY; y < MY + MS; y++) for (let x = MX; x < MX + MS; x++) o.push(y * GW + x); return o; };
+// a scripted run: each "tap" holds its keys for 12 steps, then nothing for the rest of the period
+const tapKeys = (script, t) => { const k = Math.floor((t - PER) / PER); return t >= PER && k < script.length && (t - PER) % PER < 12 ? script[k] : ''; };
+async function fastForward(title, cond, maxSteps, script = []) {
+  if (runMode) setRun(false); busy = true; latched.clear(); held.clear(); updateKeyGlyph();
+  for (let t = 0; t < maxSteps; t++) {
+    if (cond()) { busy = false; return true; }
+    CACore.writeKeys(ca.state, CH, KEYS, new Set(tapKeys(script, ca.t).toLowerCase()), GW * GH); ca.step();
+    if (t % 20 === 19) { caption(title, `fast-forwarding… step ${ca.t}${script.length ? ` (scripted keys: ${script.join(' ') || '–'})` : ', no keys'}`); await new Promise(r => setTimeout(r, 0)); }
+  }
+  busy = false; return cond();
+}
+function upd(i, keys) { CACore.writeKeys(ca.state, CH, KEYS, new Set(keys), GW * GH); ca.forwardCell(ca.state, i % GW, (i / GW) | 0); return ca.upd; }
+function begin(i, keys, ph = 2) { for (const k of keys) latched.add(k); updateKeyGlyph();
+  focus.x = i % GW; focus.y = (i / GW) | 0; refocusGeometry(); ca.prev.set(ca.state); newCycle(); playing = true; setPhase(ph, 0); latched.clear(); updateKeyGlyph(); }
+const mapXY = i => `(${i % GW - MX}, ${((i / GW) | 0) - MY})`;
+const ROUTE = ['W', 'W', 'W', 'W', 'W', 'W', 'W', 'E', 'W', 'W', 'W', 'W', 'W', 'E', 'W', 'W', 'W', 'W', 'W', 'W', 'W', 'Q', 'W', 'W', 'W', 'W', 'W', 'W', '', '', '', '', '', '', '', '', 'Q', '', 'F', 'F', 'F', 'F', 'F', 'F', 'F', 'F', 'F', 'F'];
+const TOURS = [
+  ['a key press latched in shared registers', async () => {
+    ca.load(SCENE); await fastForward('a key press', () => clkNow() === 5, 10);
+    begin(20 * GW + 32, 'w', 0); const T = ca.trace; selectIds(groupIds(2, 'keys')); view_('left');
+    caption('a key press latched in shared registers', `For this one step W is held: the page writes KW = 1 on all ${GW * GH} cells (KW here ${fmt(T.old[CH.KW])}). Screen cell (${T.x}, ${T.y}) — like every cell — runs the key memory: QW ${fmt(T.old[CH.QW])} → ${fmt(T.nw[CH.QW])}. ` +
+      `QW is kept (AND(QW, ¬tick)) until the tick at count ${PER - 1} uses it; then it is wiped. Count now: ${fmt(T.old[CH.CLK])}.`); }],
+  ['the world tick: the player steps', async () => {
+    ca.load(SCENE); const ok = await fastForward('the world tick', () => clkNow() === PER - 1 && at(ca.state, 0, 'QW') > 0.5, 3 * PER, ['W']);
+    if (!ok) { caption('the world tick', 'No tick with W remembered.'); return; }
+    const i = mapCells().find(i => upd(i, '')[CH.PL - 1] > 0.5); begin(i, '', 4); const T = ca.trace; selectIds(groupIds(2, 'move')); view_('hidden');
+    const leave = mapCells().find(j => j !== i && at(ca.prev, j, 'PL') > 0.5);
+    caption('the world tick: the player steps', `Count ${fmt(T.old[CH.CLK])} is the tick and QW is remembered. Map cell ${mapXY(i)} is open and the player stands behind it (for the current heading): "I am where the player goes" fires, PL ${fmt(T.old[CH.PL])} → ${fmt(T.nw[CH.PL])}; ` +
+      `on the same step the old cell ${leave >= 0 ? mapXY(leave) : ''} runs "the player leaves" (−1). Each map cell decides from its own 3×3 only.`); }],
+  ['a door opening', async () => {
+    ca.load(SCENE); const ok = await fastForward('a door opening', () => clkNow() === PER - 1 && mapCells().some(i => at(ca.state, i, 'MD') > 0.5 && at(ca.state, i, 'DO') < 0.5 && upd(i, '')[CH.DO - 1] > 0.5), 16 * PER, ROUTE);
+    if (!ok) { caption('a door opening', 'No door opened on this route.'); return; }
+    const i = mapCells().find(i => at(ca.state, i, 'MD') > 0.5 && at(ca.state, i, 'DO') < 0.5 && upd(i, '')[CH.DO - 1] > 0.5); begin(i, '', 4); const T = ca.trace; selectIds([...groupIds(2, 'bitedoor'), ...groupIds(1, 'bitedoor')]); view_('hidden');
+    caption('a door opening', `Scripted route (W ×7, E, W ×5). On the tick, door cell ${mapXY(i)} (MD = ${fmt(T.old[CH.MD])}) has the player next to it (PL at a neighbour tap): DO ${fmt(T.old[CH.DO])} → ${fmt(T.nw[CH.DO])}. ` +
+      `An open door counts as open floor for moving, the reach flood and the report, so the next report shows it open; it closes on a later tick when nobody is at it.`); }],
+  ['the report floods up to the screen', async () => {
+    ca.load(SCENE); await fastForward('the report', () => clkNow() === 4, 10);
+    let i = -1, ch = -1; for (const j of mapCells()) { const u = upd(j, ''); for (let c = 48; c <= 76; c++) if (u[c - 1] > 0.5 && at(ca.state, j, CH_NAMES[c]) < 0.5) { i = j; ch = c; break; } if (i >= 0) break; }
+    if (i < 0) { caption('the report', 'No report source at count 4.'); return; }
+    begin(i, '', 4); setView(ch); selectIds([...groupIds(2, 'flood'), ...groupIds(1, 'flood'), ...groupIds(1, 'source')]); view_('all'); speedEl.value = 4; setRun(true); runStopAt = ca.t + 19;
+    caption('the report floods up to the screen', `Count 4 (emit starts): the player's cell ${mapXY(i)} says ${chName(ch)} and emits it (${chName(ch)} 0 → 1 there). Grid view: ${chName(ch)}. Every step each cell takes the bit if any of its 8 Moore neighbours OR any of the 8 cells ${M.FAR} away has it ` +
+      `(the flood "none" detector reads both the 3×3 and the dilated taps), so the front jumps up to ${M.FAR} cells a step and reaches the top of the screen within the emit window (counts 4–23). Runs at 5 steps/s for 19 steps.`); }],
+  ['a screen column draws a wall', async () => {
+    ca.load(SCENE); await fastForward('the latch', () => clkNow() === PER - 2, 2 * PER);
+    const lat = A.L2.filter(u => u.g === 'latch' && u.outs.some(o => o.c === CH.WSH && o.w > 0));
+    let i = -1; for (let y = 0; y < SH && i < 0; y++) for (let x = 0; x < GW; x += 3) { const j = y * GW + x; upd(j, ''); if (lat.some(u => ca.h2[u.j] > 0.5)) { i = j; break; } }
+    if (i < 0) { caption('a screen column draws a wall', 'No wall latched.'); return; }
+    begin(i, '', 4); setView(-1); const T = ca.trace, u = lat.find(u => T.h2[u.j] > 0.5), w = u.outs.find(o => o.c === CH.WSH).w;
+    selectIds([NL2(u.j)]); view_('hidden'); pinned = { kind: 'node', id: NL2(u.j) }; showInfo(pinned);
+    const rep = u.ins.map(e => A.L1[e.i]).filter(v => v.g === 'reportraw').map(v => v.name.split(' ')[0]);
+    caption('a screen column draws a wall', `Count ${fmt(T.old[CH.CLK])} is the latch. Screen pixel (${T.x}, ${T.y}) holds its own perspective numbers: SXB = ${fmt(T.old[CH.SXB])}, YB = ${fmt(T.old[CH.YB])}, LEFT = ${fmt(T.old[CH.LEFT])}, DIAG = ${fmt(T.old[CH.DIAG])}. ` +
+      `With the flooded report bit${rep.length > 1 ? 's' : ''} ${rep.join(', ')} the latch unit L2#${u.j} fires and writes WSH += ${fmt(w)} (the brightness of that wall at that depth): WSH ${fmt(T.old[CH.WSH])} → ${fmt(T.nw[CH.WSH])}. No ray is cast: each pixel only ANDs numbers it stores with bits that reached it.`); }],
+  ['an enemy hunts along the reach flood', async () => {
+    ca.load(SCENE); const ok = await fastForward('an enemy hunts', () => clkNow() === PER - 1 && mapCells().some(i => at(ca.state, i, 'EN') < 0.5 && upd(i, '')[CH.EN - 1] > 0.5), 34 * PER, ROUTE);
+    if (!ok) { caption('an enemy hunts', 'No enemy step on this route.'); return; }
+    const i = mapCells().find(i => at(ca.state, i, 'EN') < 0.5 && upd(i, '')[CH.EN - 1] > 0.5); begin(i, '', 4); const T = ca.trace; selectIds(groupIds(2, 'reach')); view_('hidden');
+    caption('an enemy hunts along the reach flood', `Scripted route to the door by the east corridor (${ROUTE.slice(0, 28).length} taps). On counts 0–13 REACH spread from the player through open cells and each reached cell stored the direction it was reached from (P0..P3). ` +
+      `Now, on an enemies' tick (every 3rd), map cell ${mapXY(i)} sees an enemy behind it whose pointer points here: EN ${fmt(T.old[CH.EN])} → ${fmt(T.nw[CH.EN])} (and the enemy's old cell lets go). Shortest path, closed doors block.`); }],
+  ['firing', async () => {
+    ca.load(SCENE); const shot = A.L2.filter(u => u.g === 'fire' && u.outs.some(o => o.c === CH.EN && o.w < 0));
+    const kills = i => at(ca.state, i, 'EN') > 0.5 && (upd(i, ''), shot.some(u => ca.h2[u.j] > 0.5));
+    const ok = await fastForward('firing', () => clkNow() === PER - 1 && mapCells().some(kills), 48 * PER, ROUTE);
+    if (!ok) { caption('firing', 'No shot hit on this route.'); return; }
+    const i = mapCells().find(kills); begin(i, '', 4); const T = ca.trace; selectIds([...groupIds(2, 'fire'), ...groupIds(1, 'fire')]); view_('hidden');
+    caption('firing', `Scripted route, then Q to face north and F. QF waited for the player's tick; the line of fire B1..B3 runs through the open cells ahead. At map cell ${mapXY(i)} an enemy sits at the end of the chain: ` +
+      `the shot unit fires and EN ${fmt(T.old[CH.EN])} → ${fmt(T.nw[CH.EN])}. The muzzle flash is the shader reading KF directly.`); }],
+  ['overview', () => { selectIds(null); view_('all'); $('tourCap').style.display = 'none'; }]];
+TOURS.forEach(([nm, f], i) => { const b = document.createElement('button'); b.textContent = (i < 7 ? i + 1 + ' · ' : '') + nm;
+  b.onclick = () => { if (busy) return; for (const o of $('tours').children) o.classList.toggle('on', o === b); b.blur(); f(); }; $('tours').appendChild(b); });
+
+// =====================================================================================================
+// §14  framing, main loop
+// =====================================================================================================
+const HOME_DIR = V().set(1.4, 5.5, 40).normalize();
+const BB = { x0: GL - 0.6, x1: NX + 2.4, y0: Math.min(-GT - 2.1, -PANEL_TOP - 1.3), y1: PANEL_TOP + 2.2 };     // includes the output-side labels
+function frameHome() {
+  const W = innerWidth, H = innerHeight, l = $('left').getBoundingClientRect(), b = $('bar').getBoundingClientRect();
+  let x0 = Math.max(0, l.right || 0) + 12, x1 = W - 16, y0 = 50, y1 = (b.top || H) - 8;
+  if (x1 - x0 < W * 0.45) x0 = 0; if (y1 - y0 < H * 0.45) y1 = H;
+  camera.setViewOffset(W, H, -((x0 + x1) / 2 - W / 2), -((y0 + y1) / 2 - H / 2), W, H);
+  const t = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+  const d = Math.max((BB.x1 - BB.x0) * H / ((x1 - x0) * 0.97), (BB.y1 - BB.y0) * H / ((y1 - y0) * 0.97)) / t;
+  const atHome = camera.position.distanceTo(HOME.pos) < 0.01 && controls.target.distanceTo(HOME.tgt) < 0.01;
+  HOME.tgt.set((BB.x0 + BB.x1) / 2, (BB.y0 + BB.y1) / 2, 0); HOME.pos.copy(HOME.tgt).addScaledVector(HOME_DIR, d);
+  if (atHome) { camera.position.copy(HOME.pos); controls.target.copy(HOME.tgt); }
+}
+function applyTheme(t) {
+  theme = t; document.body.classList.toggle('light', t === 'light'); setPalette(t); $('themeBtn').textContent = t === 'light' ? '☾' : '☀';
+  try { localStorage.setItem('caviz.v2.theme', t); } catch (e) {}
+  for (let i = 0; i < NC; i++) writeLine(i); lColLin = lCol.map(toLin); BGL = BG.map(toLin); fatPhase = -1;
+  for (const F of aggFat) { const c = (F.a.pos ? POS_W : NEG_W).map(toLin), col = []; for (let v = 0; v < F.nv; v++) col.push(...c); F.geo.setColors(col); }
+  rimMat.color.setRGB(...(t === 'light' ? hex('#9a958c') : hex('#5a5d63')), THREE.SRGBColorSpace);
+  pUni.uLight.value = t === 'light' ? 1 : 0; for (const o of trails) { o.material.blending = t === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending; o.material.needsUpdate = true; }
+  ch0Slot.material.color.setRGB(...UNREAD, THREE.SRGBColorSpace);
+  updateFlows(); computeColours(); gridDirty = true; colourDirty = true; isoMoving = true; updateKeyGlyph(); kernUnit = -2;
+}
+$('themeBtn').onclick = e => { applyTheme(theme === 'light' ? 'dark' : 'light'); e.target.blur(); };
+function resize() {
+  const w = innerWidth, h = innerHeight; renderer.setSize(w, h); labelRenderer.setSize(w, h); headRenderer.setSize(w, h);
+  camera.aspect = w / h; camera.updateProjectionMatrix(); frameHome();
+  pUni.uScale.value = h * renderer.getPixelRatio() / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)); labelsDirty = true;
+  for (const F of fat) F.mat.resolution.set(w, h); for (const F of aggFat) F.mat.resolution.set(w, h);
+}
+// the collapsible side panel: CSS slides it (300 ms); the free-area framing follows every frame of the slide; the state is remembered
+let refitUntil = 0;
+function setCollapsed(on) { document.documentElement.classList.toggle('collapsed', on); document.body.classList.toggle('collapsed', on); $('tab').textContent = on ? '›' : '‹';
+  $('left').style.transform = on ? 'translateX(calc(-100% - 24px))' : 'none'; $('bar').style.left = on ? '14px' : ''; $('tab').style.left = on ? '18px' : '226px'; $('tab').title = on ? 'show the panel' : 'hide the panel'; try { localStorage.setItem('caviz.v2.panelCollapsed', on ? '1' : '0'); } catch (e) {} refitUntil = performance.now() + 380; }
+$('tab').onclick = e => { setCollapsed(!document.body.classList.contains('collapsed')); e.target.blur(); };
+// both side boxes start minimised (the panel as a slim tab, the inspector as a chip); the choice is remembered
+let stored = {}; try { stored = { panel: localStorage.getItem('caviz.v2.panelCollapsed'), info: localStorage.getItem('caviz.v2.infoMin') }; } catch (e) {}
+setCollapsed(stored.panel !== '0');
+function setInfoMin(on) { $('info').classList.toggle('min', on); $('infoChev').textContent = on ? '▸' : '▾'; try { localStorage.setItem('caviz.v2.infoMin', on ? '1' : '0'); } catch (e) {} }
+$('infoHead').onclick = e => { e.stopPropagation(); const I = $('info');      // full -> back to half; otherwise show / hide
+  if (!I.classList.contains('min') && !I.classList.contains('half') && $('infoBody').innerHTML) { I.classList.add('half'); animInfo(); } else setInfoMin(!I.classList.contains('min')); };
+function animInfo() { const b = $('infoBody'); b.classList.remove('anim'); void b.offsetWidth; b.classList.add('anim'); }
+function openInfoHalf() { const I = $('info'); if (I.classList.contains('min')) setInfoMin(false); if (!I.classList.contains('half')) { I.classList.add('half'); animInfo(); } }
+$('infoBody').addEventListener('click', e => { const I = $('info'); if (I.classList.contains('half') && !e.target.closest('#infoX')) { I.classList.remove('half'); animInfo(); } });
+setInfoMin(stored.info !== '0');
+// =====================================================================================================
+// §13  active 3×3 filters during the layer-1 phase, and the "sweep 3×3" window
+// =====================================================================================================
+// For the traced cell: the most active L1 units (top by pre-activation), each with its non-zero kernel slices (Wc 1×1, Wn 3×3,
+// Wd 3×3 dilated by FAR) as heat tiles, a gauge that fills as the products land (Σ w·x + b = pre, then ReLU pass or clip to 0),
+// and on the perception patch the matching taps glowing ∝ Σ|x·w| over the shown units (colour = sign of the net). All numbers are read from ca.trace (the real forward pass).
+const afCv = $('afilt'), afCx = afCv.getContext('2d'), AF_N = 7, AF_SL = 4, AF_CELL = 15;
+const af = { a: 0, units: [], key: '', t0: 0, lastT: -1, max: 1 };
+const afV = new THREE.Vector3();
+// ---- the filters view in the inspector (opened by clicking the layer-1 header or empty space in layer 1): one card per shown unit; hover isolates, click zooms
+let fvOn = false, fvKey = '';
+const fvBody = () => document.getElementById('fvBody');
+function fvOpen() { pinned = null; stickySel = null; hoverSel = null; refreshIso(); fvOn = true; fvKey = '';
+  const I = $('info'); if (I.classList.contains('min')) setInfoMin(false); I.classList.remove('half');
+  $('infoBody').innerHTML = `<span class="x" id="infoX">×</span><div id="fvTitle"></div><div class="k">top L1 units by pre-activation; hover a card to isolate it, click to zoom to it</div><div id="fvBody"></div>`;
+  $('infoX').onclick = ev => { ev.stopPropagation(); fvClose(); $('infoBody').innerHTML = ''; }; updateDock(1, performance.now()); }
+function fvClose() { fvOn = false; }
+function dockCards() {
+  const light = document.body.classList.contains('light'), POS = light ? '184,102,11' : '217,162,95', NEG = light ? '31,95,168' : '95,159,217';
+  fvBody().innerHTML = af.units.map((U, k) => {
+    const tiles = U.sl.slice(0, AF_SL).map(q => {
+      const cell = tap => { const r = q.es.find(r => r.e.tap === tap); if (!r) return '<div class="tp z" title="zero weight"></div>';
+        const t = 0.25 + 0.75 * Math.abs(r.e.w) / U.wm;
+        return `<div class="tp${r.x !== 0 ? ' x' : ''}" style="background:rgba(${r.e.w > 0 ? POS : NEG},${t.toFixed(3)})" title="${KNAME[q.kind]} ${chName(q.c)} tap ${tap} · w ${fmt(r.e.w)} · x ${fmt(r.x)} · w·x ${fmt(r.p)}"></div>`; };
+      const body = q.kind === 0 ? `<div class="g1">${cell(4)}</div>` : `<div class="g3${q.kind === 2 ? ' d' : ''}">${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(cell).join('')}</div>`;
+      return `<div class="tl">${body}<span>${KNAME[q.kind]} ${chName(q.c)}</span></div>`; }).join('');
+    return `<div class="fc" data-k="${k}"><div class="nm">L1#${U.u.h} ${U.u.name}${U.sl.length > AF_SL ? `<i>top ${AF_SL} of ${U.sl.length}</i>` : ''}</div><div class="ts">${tiles}</div><div class="gb"><s></s><u></u></div><div class="gt"></div></div>`; }).join('');
+  fvBody().querySelectorAll('.fc').forEach(el => { const U = af.units[+el.dataset.k], id = NL1(U.u.h);
+    el.onpointerenter = () => { hoverSel = [id]; refreshIso(); }; el.onpointerleave = () => { if (hoverSel && hoverSel[0] === id) { hoverSel = null; refreshIso(); } };
+    el.onclick = ev => { ev.stopPropagation(); fvClose(); stickySel = [id]; hoverSel = null; refreshIso(); pinned = { kind: 'node', id }; showInfo(pinned, true); frameNode(pinned); }; });
+}
+function updateDock(f, now) {
+  if (fvOn && !fvBody()) fvOn = false;     // something else took the inspector: the view is closed
+  if (!fvOn) return;
+  const T = ca.trace, light = document.body.classList.contains('light'), key = af.key + ':' + light;
+  if (key !== fvKey) { fvKey = key; dockCards();
+    $('fvTitle').innerHTML = `Layer 1 · active 3×3 filters at cell <b>(${T.x}, ${T.y})</b> · step <b>${ca.t}</b>`; }
+  const POS = light ? '184,102,11' : '217,162,95', NEG = light ? '31,95,168' : '95,159,217';
+  fvBody().querySelectorAll('.fc').forEach(el => { const U = af.units[+el.dataset.k]; if (!U) return;
+    const n = U.prods.length, kLand = Math.floor(f * n), part = U.prods.slice(0, kLand).reduce((a, r) => a + r.p, 0), done = f >= 1, val = done ? U.pre : part + (kLand >= n ? U.b : 0);
+    const clip = done && U.pre <= 0, flash = clip ? Math.max(0, 1 - (now - af.t0 - 160) / 400) : 0, w = Math.max(-50, Math.min(50, val / af.gm * 50));
+    const u = el.querySelector('u'); u.style.left = (w >= 0 ? 50 : 50 + w) + '%'; u.style.width = Math.abs(w) + '%'; u.style.background = `rgba(${val >= 0 ? POS : NEG},${clip ? (0.25 + 0.6 * flash).toFixed(2) : 0.95})`;
+    const gt = el.querySelector('.gt'), txt = done ? `Σ ${fmt(U.sum)} + ${fmt(U.b)} = ${fmt(U.pre)} → ReLU ${fmt(Math.max(0, U.pre))}` : `Σ ${kLand}/${n} = ${fmt(val)}`;
+    if (gt.textContent !== txt) gt.textContent = txt; gt.style.color = done && !clip ? 'var(--ink)' : 'var(--dim)'; });
+}
+const afProj = v => { afV.copy(v).project(camera); return [(afV.x * 0.5 + 0.5) * innerWidth, (-afV.y * 0.5 + 0.5) * innerHeight, afV.z < 1]; };
+function afBuild() {      // the shown units and every product, from the current trace
+  const T = ca.trace, us = [];
+  for (const u of A.L1) if (!u.dead && u.ins.length) us.push(u);
+  us.sort((p, q) => T.h1pre[q.h] - T.h1pre[p.h]);
+  af.units = us.slice(0, AF_N).map(u => {
+    const prods = u.ins.map(e => { const x = e.kind === 2 ? T.patchFar[e.tap * C + e.c] : T.patch[e.tap * C + e.c]; return { e, x, p: x * e.w }; });
+    const sl = kernSlices(u).map(q => { const es = prods.filter(r => r.e.kind === q.kind && r.e.c === q.c); return { ...q, es, mag: es.reduce((a, r) => a + Math.abs(r.p), 0), wm: Math.max(...es.map(r => Math.abs(r.e.w))) }; })
+      .sort((p, q) => q.mag - p.mag || q.wm - p.wm);
+    const sum = prods.reduce((a, r) => a + r.p, 0);
+    return { u, prods, sl, sum, pre: T.h1pre[u.h], b: u.b, wm: Math.max(...u.ins.map(e => Math.abs(e.w))) };
+  });
+  af.max = Math.max(1e-6, ...af.units.flatMap(U => U.prods.map(r => Math.abs(r.p))));
+  af.gm = Math.max(1e-6, ...af.units.map(U => Math.max(Math.abs(U.pre), Math.abs(U.b), Math.abs(U.sum))));
+}
+function afWanted() { return fvOn || sweep.on || runMode || phase === 2; }
+function afProgress(now) {      // 0..1: how many products have landed
+  if (!runMode && !sweep.on) return phase === 2 && playing ? Math.min(1, uT * 1.25) : 1;
+  if (sweep.on) return 1;      // each sweep visit lasts ~50 ms: show the finished sums of that cell
+  return Math.min(1, (now - af.t0) / 160);     // run ≥ 5 steps/s: land within one step
+}
+function drawFilters(now, dt) {
+  const want = afWanted(), k = reduceMotion ? 1 : 1 - Math.exp(-dt / 0.1);
+  af.a += ((want ? 1 : 0) - af.a) * k; if (!want && af.a < 0.01) af.a = 0;
+  const dpr = devicePixelRatio || 1, W = innerWidth, H = innerHeight;
+  if (afCv.width !== Math.round(W * dpr) || afCv.height !== Math.round(H * dpr)) { afCv.width = Math.round(W * dpr); afCv.height = Math.round(H * dpr); }
+  afCx.setTransform(dpr, 0, 0, dpr, 0, 0); afCx.clearRect(0, 0, W, H);
+  const T = ca.trace, key = T.t + ':' + T.x + ':' + T.y + ':' + ca.t;
+  if (key !== af.key) { af.key = key; afBuild(); af.t0 = now; }
+  if (af.a <= 0) { updateDock(1, now); return; }     // idle: the dock stays (finished sums), only the scene glow fades
+  const f = afProgress(now), light = document.body.classList.contains('light'), g = afCx;
+  const POS = light ? [184, 102, 11] : [217, 162, 95], NEG = light ? [31, 95, 168] : [95, 159, 217], INKc = light ? '#1d1d1b' : '#e6e3dc', DIMc = light ? '#6b6862' : '#8a877f';
+  const BG = light ? 'rgba(250,248,243,0.93)' : 'rgba(14,15,18,0.9)', LINE = light ? '#d8d4cc' : '#2e3136';
+  const rgba = (c, a) => `rgba(${c[0]},${c[1]},${c[2]},${a})`;
+  g.globalAlpha = af.a;
+  // ---- the perception patch: each read tap glows with |x·w| (amber +, blue −), strongest while the particles leave
+  const glow = 0.35 + 0.65 * (1 - f) + 0.25 * Math.sin(now / 160) * (1 - f);
+  const seen = new Map();
+  for (const U of af.units) for (const r of U.prods) { if (r.p === 0) continue; const kk = r.e.kind + ':' + r.e.c + ':' + r.e.tap, o = seen.get(kk) || { m: 0, n: 0 }; o.m += Math.abs(r.p); o.n += r.p; seen.set(kk, o); }
+  const cellPx = (() => { const a = afProj(patchCellPos(0, 4, V())), b = afProj(patchCellPos(0, 5, V())); return Math.max(2, Math.abs(b[0] - a[0])); })();
+  const windows = new Set();
+  for (const [kk, o] of seen) { const [kind, c, tap] = kk.split(':').map(Number);
+    const wp = kind === 2 ? farCellPos(c, tap, V()) : patchCellPos(c, tap, V()), [x, y, vis] = afProj(wp); if (!vis) continue;
+    windows.add(kind === 2 ? 'f' + c : 'n' + c);
+    const t = Math.min(1, o.m / af.max), col = o.n >= 0 ? POS : NEG, s = cellPx * 0.95;
+    g.fillStyle = rgba(col, (0.15 + 0.85 * t) * glow); g.fillRect(x - s / 2, y - s / 2, s, s);
+    if (t > 0.05) { g.shadowColor = rgba(col, 0.9); g.shadowBlur = 10 * t * glow; g.fillRect(x - s / 4, y - s / 4, s / 2, s / 2); g.shadowBlur = 0; } }
+  g.strokeStyle = rgba(light ? [29, 29, 27] : [230, 227, 220], 0.55); g.lineWidth = 1;
+  for (const w of windows) { const c = +w.slice(1), fn = w[0] === 'f' ? farCellPos : patchCellPos, [x0, y0] = afProj(fn(c, 0, V())), [x1, y1] = afProj(fn(c, 8, V())), h = cellPx / 2 + 1;
+    g.strokeRect(Math.min(x0, x1) - h, Math.min(y0, y1) - h, Math.abs(x1 - x0) + 2 * h, Math.abs(y1 - y0) + 2 * h); }
+  updateDock(f, now);
+  g.globalAlpha = 1;
+}
+// ---- sweep: a translucent 3×3 window walks the sheet (raster order, ~20 cells/s), retracing each visited cell for real
+const sweep = { on: false, i: -1, acc: 0, saved: null };
+const sweepWin = new THREE.Mesh(new THREE.PlaneGeometry(GC * 3, GC * 3), new THREE.MeshBasicMaterial({ color: 0xf0c060, transparent: true, opacity: 0.28, depthWrite: false }));
+sweepWin.visible = false; scene.add(sweepWin);
+const sweepOk = i => !(CH.ALIVE !== undefined) || ca.prev[i * C + CH.ALIVE] > 0.1;
+function setSweep(on) {
+  sweep.on = on; $('bSweep').classList.toggle('on', on); sweepWin.visible = on;
+  if (on) { sweep.saved = { x: focus.x, y: focus.y }; sweep.i = focus.y * GW + focus.x - 1; sweep.acc = 1; }
+  else if (sweep.saved) { setFocus(sweep.saved.x, sweep.saved.y); sweep.saved = null; }
+}
+function stepSweep(dt) {
+  if (!sweep.on) return;
+  sweep.acc += dt * 20; if (sweep.acc < 1) return;
+  let n = Math.floor(sweep.acc); sweep.acc -= n; const N = GW * GH; let i = sweep.i, guard = N;
+  while (n > 0 && guard-- > 0) { i = (i + 1) % N; if (sweepOk(i)) n--; }
+  if (guard <= 0) i = (sweep.i + 1) % N;      // nothing alive: plain raster walk
+  sweep.i = i; setFocus(i % GW, (i / GW) | 0); sweepWin.position.copy(cellPos(focus.x, focus.y, V())).setZ(0.04);
+}
+$('bSweep').onclick = e => { setSweep(!sweep.on); e.target.blur(); };
+
+let labelsDirty = true, frameN = 0, rafId = 0, lastT = 0;
+const camPrev = V();
+addEventListener('resize', resize);
+function frame(now) {
+  rafId = requestAnimationFrame(frame);
+  const dt = Math.min(0.1, (now - (lastT || now)) / 1000); lastT = now;
+  if (fly.t < 1) { fly.t = Math.min(1, fly.t + dt / (fly.dur || 1.2)); const e = fly.t < 0.5 ? 4 * fly.t ** 3 : 1 - (-2 * fly.t + 2) ** 3 / 2;   // eased in-out, ~1.2 s, no overshoot
+    camera.position.lerpVectors(fly.p0, fly.p1, e); controls.target.lerpVectors(fly.t0, fly.t1, e);
+    camera.position.y += (fly.arc || 0) * 0.35 * Math.sin(Math.PI * e); camera.position.z += (fly.arc || 0) * Math.sin(Math.PI * e); }   // a gentle arc: lift and dolly back mid-flight, exact at both ends
+  controls.update();
+  { const dd = camera.position.distanceTo(controls.target), nn = Math.min(0.1, Math.max(0.001, dd * 0.01));    // near plane follows the zoom: no clipping close up, good depth far away
+    if (Math.abs(nn / camera.near - 1) > 0.05) { camera.near = nn; camera.updateProjectionMatrix(); } }
+  { const z = camera.position.distanceTo(HOME.pos) > 0.5 || controls.target.distanceTo(HOME.tgt) > 0.5; if (z !== fullOn) { fullOn = z; $('fullBtn').classList.toggle('on', z); } }
+  if (runMode && playing && !busy) {
+    const r = SPEEDS[speedIdx][1]; let n;
+    if (r === Infinity) n = 64; else { stepAcc = Math.min(stepAcc + dt * r, 64); n = Math.floor(stepAcc); stepAcc -= n; }
+    const t0 = performance.now(); let done = 0;
+    for (let i = 0; i < n && ca.t < runStopAt; i++) { stepWithKeys(); done++; if (performance.now() - t0 > 40) { stepAcc = 0; break; } }   // fps/game.js: keys, then one step; 40 ms budget
+    if (done) ca.retrace(focus.x, focus.y);     // only the last step's trace is shown, so trace once per frame
+    winSteps += done; winFrames++;               // achieved = steps done ÷ frames rendered over about one second
+    if (now - winAt >= 1000) { const av = winSteps / Math.max(1, winFrames), ps = winSteps * 1000 / (now - winAt || 1); winSteps = winFrames = 0; winAt = now;
+      achievedTxt = `${av < 1 ? av.toFixed(1) : av < 10 ? av.toFixed(1) : Math.round(av)} steps/frame achieved (${ps < 1 ? ps.toFixed(1) : Math.round(ps)} steps/s)`; updSpeed(); }
+    n = done;
+    rateSteps += n;
+    if (ca.t >= runStopAt) { playing = false; $('bPlay').textContent = '▶'; runStopAt = Infinity; updTransport(); }
+    if (n) onTrace(now);
+  } else if (playing && !runMode && !busy) {
+    uT += dt / phaseDur();
+    if (uT >= 1) { if (phase < 9) setPhase(phase + 1); else newCycle(); }
+    else if (phase >= 1 && phase <= 8) computeColours();
+    updatePills();
+  }
+  if (now - rateAt > 500) { rate = rateSteps * 1000 / (now - rateAt || 1); rateAt = now; rateSteps = 0; }
+  if (evtFrame.material.opacity > 0 && !(phase === 0 && !runMode)) evtFrame.material.opacity = Math.max(0, evtFrame.material.opacity - dt * 0.6);
+  lineUni.uPhase.value = pUni.uPhase.value = phase;
+  pUni.uT.value = playing || runMode ? uT : 0.55;      // paused: particles frozen mid-flight
+  pUni.uTime.value = now / 1000;
+  const wasIso = isoMoving; stepIso(dt);
+  const levMoving = stepLev(dt);
+  if (wasIso || levMoving || fatPhase !== phase || fatRun !== +runMode) { fatColours(); fatPhase = phase; fatRun = +runMode; }
+  { const sl = (hoverSel && hoverSel.length === 1 ? hoverSel : stickySel && stickySel.length === 1 ? stickySel : null), u = sl && unitOf(sl[0]), near = camera.position.distanceTo(controls.target) < 0.55 * HOME.pos.distanceTo(HOME.tgt); showKernel(near && u && u[0] === 1 ? u[1] : -1); }
+  setDetail(!!(hoverSel || stickySel) || camera.position.distanceTo(controls.target) < 0.6 * HOME.pos.distanceTo(HOME.tgt));
+  updateEq(); if (now < refitUntil) { frameHome(); labelsDirty = true; }
+  if (colourDirty) applyColours();
+  stepSweep(dt);
+  if (gridDirty) paintGrid(now);
+  frameN++;
+  renderer.render(scene, camera); labelRenderer.render(scene, camera); headRenderer.render(headScene, camera);
+  updateLabels(); camPrev.copy(camera.position); labelsDirty = false;     // after both renders: the measured rects are what is on screen
+  drawFilters(now, dt);
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { cancelAnimationFrame(rafId); rafId = 0; } else if (!rafId) { lastT = 0; rafId = requestAnimationFrame(frame); } });
+
+// ---- start: scene.bin as the demo loads it, focus on the player's map cell, first step ready, first frame rendered at once ----
+speedEl.value = String(RUN_DEFAULT); resize(); updSpeed(); { const i = (() => { for (let y = MY; y < MY + MS; y++) for (let x = MX; x < MX + MS; x++) if (SCENE[(y * GW + x) * C + CH.PL] > 0.5) return y * GW + x; return 0; })(); focus.x = i % GW; focus.y = (i / GW) | 0; }
+refocusGeometry(); restart('start: scene.bin (R, G, B are 0 until the first step has run)'); refreshIso(); updateKeyGlyph(); applyTheme(theme);
+$('bPlay').textContent = playing ? '❚❚' : '▶'; updTransport();
+if (!reduceMotion) setRun(true);   // default: run continuously at 5 steps/s (the throttle goes from 0.25 steps/s to the frame budget)
+frame(performance.now());
+</script>
+</body>
+</html>
