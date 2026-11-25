@@ -75,7 +75,7 @@ The game and the 3D view load binary weight files, so they need to be served ove
 ## 👥 Authors
 
 - **Arash Moaddel**, PhD
-- **Ashkan Moaddel**, PhD candidate, Luleå University of Technology
+- **Ashkan Moaddel**, PhD student, Luleå University of Technology
 - **Nina Uller**, ibiLAB
 
 The weights, the program and the game were produced by **Claude Fable 5.2** (Anthropic), working as a coding agent in Claude Code, which programmed the weight space directly.
