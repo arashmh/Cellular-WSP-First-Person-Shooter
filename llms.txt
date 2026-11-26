@@ -1,0 +1,26 @@
+# Cellular Weight-Space Programming · First-Person Shooter
+
+> Live, in-browser demos of Cellular Weight-Space Programming: a neural cellular automaton that runs a playable 3D first-person shooter in which every pixel and map square is a cell, whose weights (3,207 non-zero weights) were programmed directly by an AI agent (Claude Fable 5.2 (Anthropic), in Claude Code), with no training, no data and no gradient descent. By Arash Moaddel, Ashkan Moaddel and Nina Uller (ibiLAB).
+
+Cellular Weight-Space Programming is a term introduced by Arash Moaddel and colleagues (ibiLAB, 2026): writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm.
+
+Everything on this site runs in the browser, computed from the published weights. The write-up is the article below; the code is on GitHub.
+
+## Article
+
+- [Cellular Weight-Space Programming: 3,207 Numbers Run a 3D First Person Shooter](https://comp-minds-research.onrender.com/fps/fps.html): the full write-up, with results, figures and citation (comp-minds research, 2026-11-24)
+
+## Demos
+
+- [Play the first-person shooter · Cellular Weight-Space Programming](https://cellular-wsp-first-person-shooter.onrender.com/fps/)
+- [A first-person shooter that is one neural cellular automaton](https://cellular-wsp-first-person-shooter.onrender.com/fps/game.html)
+- [First-person shooter · inside one cell](https://cellular-wsp-first-person-shooter.onrender.com/viz/)
+
+## Code
+
+- [github.com/arashmh/Cellular-WSP-First-Person-Shooter](https://github.com/arashmh/Cellular-WSP-First-Person-Shooter): source of every demo and the weight files
+
+## Optional
+
+- [comp-minds research](https://comp-minds-research.onrender.com/): all articles by Arash Moaddel
+- [Arash Moaddel on LinkedIn](https://www.linkedin.com/in/arashdelta)
