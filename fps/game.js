@@ -130,7 +130,7 @@ async function main() {
   }
 
   // ---- focus, pause and the cover
-  let started = Q.get('autoplay') === '1', paused = false, perFrame = parseInt(Q.get('speed') || '2', 10) || 2;
+  let started = Q.get('autoplay') === '1', paused = false, perFrame = parseInt(Q.get('speed') || '1', 10) || 1;
   $('speed').value = String(perFrame);
   const cover = $('cover');
   const active = () => started && !paused && document.hasFocus();
