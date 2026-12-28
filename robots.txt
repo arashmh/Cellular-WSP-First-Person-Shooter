@@ -1,3 +1,5 @@
+# Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights
+# AI summary: https://cellular-wsp-first-person-shooter.onrender.com/llms.txt
 # Everyone may read this site: search engines, AI assistants and their crawlers included.
 User-agent: *
 Allow: /

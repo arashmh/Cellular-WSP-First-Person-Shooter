@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-<title>A first-person shooter that is one neural cellular automaton</title>
+<title>Cellular World Models · Playable 3D FPS (3,207 Weights)</title>
 <script src="../js/tf.min.js"></script>
 <style>
   :root { --bg: #0c0d0f; --panel: #16181c; --line: #2a2d33; --ink: #e8e6e1; --dim: #9a9890; --acc: #39e6b0; --red: #e5484d;
@@ -52,19 +52,21 @@
 </style>
 <!-- cwsp-meta:start (for search engines and AI assistants; generated) -->
 <link rel="canonical" href="https://cellular-wsp-first-person-shooter.onrender.com/fps/game.html">
-<meta name="description" content="A playable Doom-style first-person shooter in which every pixel and every map square is a cell of one neural cellular automaton whose 3,207 non-zero weights an AI agent programmed directly, with no training. Move with W, A, S, D, turn with Q and E, shoot with F.">
+<meta name="description" content="A playable 3D first-person shooter simulated and rendered by one 2D ReLU neural cellular automaton: 3,207 non-zero weights, zero training. Move with W, A, S, D, turn with Q and E, shoot with F.">
 <meta name="author" content="Arash Moaddel, Ashkan Moaddel, Nina Uller">
-<meta name="keywords" content="Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, programmed weights, no training, AI agent, Claude Code, interpretability">
-<meta property="og:title" content="A first-person shooter that is one neural cellular automaton">
+<meta name="keywords" content="Cellular World Models, Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, neural game engine, 3D rendering, mechanistic interpretability">
+<meta property="og:title" content="Cellular World Models · Playable 3D FPS (3,207 Weights)">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Cellular Weight-Space Programming · First-Person Shooter">
-<meta property="og:description" content="A playable Doom-style first-person shooter in which every pixel and every map square is a cell of one neural cellular automaton whose 3,207 non-zero weights an AI agent programmed directly, with no training. Move with W, A, S, D, turn with Q and E, shoot with F.">
+<meta property="og:site_name" content="Cellular World Models · comp-minds research">
+<meta property="og:description" content="A playable 3D first-person shooter simulated and rendered by one 2D ReLU neural cellular automaton: 3,207 non-zero weights, zero training. Move with W, A, S, D, turn with Q and E, shoot with F.">
 <meta property="og:url" content="https://cellular-wsp-first-person-shooter.onrender.com/fps/game.html">
-<meta property="og:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/viz_cover.jpg">
-<meta property="og:image:width" content="1036">
-<meta property="og:image:height" content="720">
+<meta property="og:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/fps-cellular-world-model-card.gif">
+<meta property="og:image:type" content="image/gif">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/viz_cover.jpg">
+<meta name="twitter:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/fps-cellular-world-model-card.gif">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -72,8 +74,8 @@
   {
    "@type": "WebApplication",
    "@id": "https://cellular-wsp-first-person-shooter.onrender.com/fps/game.html#app",
-   "name": "A first-person shooter that is one neural cellular automaton",
-   "description": "A playable Doom-style first-person shooter in which every pixel and every map square is a cell of one neural cellular automaton whose 3,207 non-zero weights an AI agent programmed directly, with no training. Move with W, A, S, D, turn with Q and E, shoot with F.",
+   "name": "Cellular World Models · Playable 3D FPS (3,207 Weights)",
+   "description": "A playable 3D first-person shooter simulated and rendered by one 2D ReLU neural cellular automaton: 3,207 non-zero weights, zero training. Move with W, A, S, D, turn with Q and E, shoot with F.",
    "url": "https://cellular-wsp-first-person-shooter.onrender.com/fps/game.html",
    "applicationCategory": "EducationalApplication",
    "operatingSystem": "Any (web browser)",
@@ -102,7 +104,7 @@
    },
    "subjectOf": {
     "@type": "ScholarlyArticle",
-    "headline": "Cellular Weight-Space Programming: 3,207 Numbers Run a 3D First Person Shooter",
+    "headline": "Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights",
     "url": "https://comp-minds-research.onrender.com/fps/fps.html"
    },
    "softwareHelp": {
@@ -173,7 +175,7 @@
   {
    "@type": "WebSite",
    "@id": "https://cellular-wsp-first-person-shooter.onrender.com/#website",
-   "name": "Cellular Weight-Space Programming · First-Person Shooter",
+   "name": "Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights",
    "url": "https://cellular-wsp-first-person-shooter.onrender.com/",
    "author": [
     {
@@ -197,7 +199,7 @@
 </head>
 <body>
 <!-- cwsp-noscript:start -->
-<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:15px/1.55 system-ui,sans-serif"><h1 style="font-size:20px">A first-person shooter that is one neural cellular automaton</h1><p>A playable Doom-style first-person shooter in which every pixel and every map square is a cell of one neural cellular automaton whose 3,207 non-zero weights an AI agent programmed directly, with no training. Move with W, A, S, D, turn with Q and E, shoot with F.</p><p>This page is interactive and needs JavaScript. <a href="https://cellular-wsp-first-person-shooter.onrender.com/">All demos</a> · <a href="https://comp-minds-research.onrender.com/fps/fps.html">Article</a> · <a href="https://github.com/arashmh/Cellular-WSP-First-Person-Shooter">Code</a></p><p>Cellular Weight-Space Programming: Writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm. Introduced by Arash Moaddel and colleagues (ibiLAB, 2026).</p><p>By Arash Moaddel, Ashkan Moaddel, Nina Uller.</p></div></noscript>
+<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:15px/1.55 system-ui,sans-serif"><h1 style="font-size:20px">Cellular World Models · Playable 3D FPS (3,207 Weights)</h1><p>A playable 3D first-person shooter simulated and rendered by one 2D ReLU neural cellular automaton: 3,207 non-zero weights, zero training. Move with W, A, S, D, turn with Q and E, shoot with F.</p><p>This page is interactive and needs JavaScript. <a href="https://cellular-wsp-first-person-shooter.onrender.com/">All demos</a> · <a href="https://comp-minds-research.onrender.com/fps/fps.html">Article</a> · <a href="https://github.com/arashmh/Cellular-WSP-First-Person-Shooter">Code</a></p><p>By Arash Moaddel, Ashkan Moaddel, Nina Uller · ibiLAB.</p></div></noscript>
 <!-- cwsp-noscript:end -->
 <div id="app">
   <div id="wrap">

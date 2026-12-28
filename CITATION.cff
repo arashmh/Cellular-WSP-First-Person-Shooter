@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite the article below."
-title: "Cellular-WSP-First-Person-Shooter: Cellular Weight-Space Programming: 3,207 Numbers Run a 3D First Person Shooter"
+title: "Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights"
 type: software
 authors:
   - family-names: Moaddel
@@ -15,23 +15,23 @@ authors:
 repository-code: "https://github.com/arashmh/Cellular-WSP-First-Person-Shooter"
 url: "https://cellular-wsp-first-person-shooter.onrender.com/"
 date-released: "2026-11-24"
-abstract: "A playable Doom-style first-person shooter in which every pixel and every map square is a cell of one neural cellular automaton. An AI agent programmed its 3,207 non-zero weights directly, with no training, no data and no gradient: movement, doors, enemies that hunt you along shortest paths, the shot, health and a shaded 3D corridor are all computed by the same small network in every cell."
+abstract: "A single 2D ReLU neural cellular automaton—3,207 non-zero weights out of 168,038 exported parameters, zero training data or gradients—unifies game physics, 14-cell BFS enemy pursuit, and raycast-free shaded 3D perspective rendering across 3,584 identical cells."
 keywords:
+  - "Cellular World Models"
   - "Cellular Weight-Space Programming"
   - "weight-space programming"
   - "neural cellular automaton"
-  - "programmed weights"
-  - "first-person shooter"
-  - "game engine"
-  - "neural rendering"
+  - "neural game engine"
+  - "3D rendering"
+  - "mechanistic interpretability"
 preferred-citation:
   type: article
-  title: "Cellular Weight-Space Programming: 3,207 Numbers Run a 3D First Person Shooter"
+  title: "Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights"
   authors:
     - family-names: Moaddel
       given-names: Arash
   year: 2026
-  month: 11
+  month: 12
   publisher:
     name: "comp-minds research, ibiLAB"
   url: "https://comp-minds-research.onrender.com/fps/fps.html"

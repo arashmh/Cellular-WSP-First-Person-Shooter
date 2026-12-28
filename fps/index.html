@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Play the first-person shooter · Cellular Weight-Space Programming</title>
-<meta name="description" content="A playable first-person shooter that is one neural cellular automaton: 3,207 non-zero weights, programmed directly by an AI agent with no training, running in your browser.">
+<title>Play the 3D FPS Cellular World Model · 3,207 Weights</title>
+<meta name="description" content="Play a 3D first-person shooter simulated and rendered by one 2D ReLU neural cellular automaton: 3,207 non-zero weights, zero training, running in your browser via TensorFlow.js.">
 <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -37,17 +37,19 @@
 <!-- cwsp-meta:start (for search engines and AI assistants; generated) -->
 <link rel="canonical" href="https://cellular-wsp-first-person-shooter.onrender.com/fps/">
 <meta name="author" content="Arash Moaddel, Ashkan Moaddel, Nina Uller">
-<meta name="keywords" content="Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, programmed weights, no training, AI agent, Claude Code, interpretability">
-<meta property="og:title" content="Play the first-person shooter · Cellular Weight-Space Programming">
+<meta name="keywords" content="Cellular World Models, Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, neural game engine, 3D rendering, mechanistic interpretability">
+<meta property="og:title" content="Play the 3D FPS Cellular World Model · 3,207 Weights">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Cellular Weight-Space Programming · First-Person Shooter">
-<meta property="og:description" content="A playable first-person shooter that is one neural cellular automaton: 3,207 non-zero weights, programmed directly by an AI agent with no training, running in your browser.">
+<meta property="og:site_name" content="Cellular World Models · comp-minds research">
+<meta property="og:description" content="Play a 3D first-person shooter simulated and rendered by one 2D ReLU neural cellular automaton: 3,207 non-zero weights, zero training, running in your browser via TensorFlow.js.">
 <meta property="og:url" content="https://cellular-wsp-first-person-shooter.onrender.com/fps/">
-<meta property="og:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/viz_cover.jpg">
-<meta property="og:image:width" content="1036">
-<meta property="og:image:height" content="720">
+<meta property="og:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/fps-cellular-world-model-card.gif">
+<meta property="og:image:type" content="image/gif">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/viz_cover.jpg">
+<meta name="twitter:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/fps-cellular-world-model-card.gif">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -55,8 +57,8 @@
   {
    "@type": "WebApplication",
    "@id": "https://cellular-wsp-first-person-shooter.onrender.com/fps/#app",
-   "name": "Play the first-person shooter · Cellular Weight-Space Programming",
-   "description": "A playable first-person shooter that is one neural cellular automaton: 3,207 non-zero weights, programmed directly by an AI agent with no training, running in your browser.",
+   "name": "Play the 3D FPS Cellular World Model · 3,207 Weights",
+   "description": "Play a 3D first-person shooter simulated and rendered by one 2D ReLU neural cellular automaton: 3,207 non-zero weights, zero training, running in your browser via TensorFlow.js.",
    "url": "https://cellular-wsp-first-person-shooter.onrender.com/fps/",
    "applicationCategory": "EducationalApplication",
    "operatingSystem": "Any (web browser)",
@@ -85,7 +87,7 @@
    },
    "subjectOf": {
     "@type": "ScholarlyArticle",
-    "headline": "Cellular Weight-Space Programming: 3,207 Numbers Run a 3D First Person Shooter",
+    "headline": "Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights",
     "url": "https://comp-minds-research.onrender.com/fps/fps.html"
    },
    "softwareHelp": {
@@ -156,7 +158,7 @@
   {
    "@type": "WebSite",
    "@id": "https://cellular-wsp-first-person-shooter.onrender.com/#website",
-   "name": "Cellular Weight-Space Programming · First-Person Shooter",
+   "name": "Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights",
    "url": "https://cellular-wsp-first-person-shooter.onrender.com/",
    "author": [
     {
@@ -180,17 +182,17 @@
 </head>
 <body>
 <!-- cwsp-noscript:start -->
-<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:15px/1.55 system-ui,sans-serif"><h1 style="font-size:20px">Play the first-person shooter · Cellular Weight-Space Programming</h1><p>A playable first-person shooter that is one neural cellular automaton: 3,207 non-zero weights, programmed directly by an AI agent with no training, running in your browser.</p><p>This page is interactive and needs JavaScript. <a href="https://cellular-wsp-first-person-shooter.onrender.com/">All demos</a> · <a href="https://comp-minds-research.onrender.com/fps/fps.html">Article</a> · <a href="https://github.com/arashmh/Cellular-WSP-First-Person-Shooter">Code</a></p><p>Cellular Weight-Space Programming: Writing the weights of a neural cellular automaton directly in weight space, by an AI agent and with no training, no data and no gradient descent, so that a grid of identical cells, each running the same small network on its own neighbourhood, computes a chosen algorithm. Introduced by Arash Moaddel and colleagues (ibiLAB, 2026).</p><p>By Arash Moaddel, Ashkan Moaddel, Nina Uller.</p></div></noscript>
+<noscript><div style="max-width:720px;margin:40px auto;padding:0 20px;font:15px/1.55 system-ui,sans-serif"><h1 style="font-size:20px">Play the 3D FPS Cellular World Model · 3,207 Weights</h1><p>A playable 3D first-person shooter simulated and rendered by one 2D ReLU neural cellular automaton: 3,207 non-zero weights, zero training, running in your browser via TensorFlow.js.</p><p>This page is interactive and needs JavaScript. <a href="https://cellular-wsp-first-person-shooter.onrender.com/">All demos</a> · <a href="https://comp-minds-research.onrender.com/fps/fps.html">Article</a> · <a href="https://github.com/arashmh/Cellular-WSP-First-Person-Shooter">Code</a></p><p>By Arash Moaddel, Ashkan Moaddel, Nina Uller · ibiLAB.</p></div></noscript>
 <!-- cwsp-noscript:end -->
 <main>
   <nav class="top"><a href="../">← All demos</a><a href="../viz/" target="_blank" rel="noopener">Inside one cell, in 3D ↗</a><span class="sp"></span><a href="https://github.com/arashmh/Cellular-WSP-First-Person-Shooter" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true" focusable="false"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
  Code</a></nav>
-  <div class="kicker">Live demo · 3,207 non-zero weights</div>
-  <h1>Play the first-person shooter</h1>
+  <div class="kicker">Live demo · Cellular World Model · 3,207 non-zero weights</div>
+  <h1>Play the 3D FPS Cellular World Model</h1>
   <p class="lead">Walk down a shaded corridor, step up to a door and watch it open, turn to face a red enemy that is coming for you, and shoot before it bites. Everything you see and everything that happens is computed by one small neural network of 3,207 non-zero numbers, run identically in each of the 3,584 cells of a 64 × 56 sheet: the game rules and the 3D picture alike. The page writes seven key bits into every cell and copies three colour channels to the canvas. It has no player position, no map, no collision test and no renderer.</p>
   <div id="fps-live"></div>
   <p class="note">Click the picture to load the game, then play with <b>W</b> / <b>S</b> (forward, back), <b>A</b> / <b>D</b> (step sideways), <b>Q</b> / <b>E</b> (turn 90°) and <b>F</b> (fire); the arrow keys and space work too, and <b>P</b> pauses. The buttons under the game do the same on a touch screen, and step the automaton one step or one tick (26 steps) at a time. The top 64 × 40 cells are the screen. The 16 × 16 block under it is the level, drawn by its own cells: walls grey, doors blue, you green, enemies red, and the cells of your line of fire dark green. The five red pips at the left are your health; a bite turns the screen red for a moment. Switch <b>Map: off</b> for the screen alone. The readout under the game is read from the cells' state and never written back. The game runs the network with TensorFlow.js in this tab.</p>
-  <footer>Cellular Weight-Space Programming · Arash Moaddel, Ashkan Moaddel, Nina Uller · ibiLAB. The weights were programmed directly in weight space by Claude Fable 5.2 (Anthropic) in Claude Code, with no training.</footer>
+  <footer>Cellular World Models · Arash Moaddel, Ashkan Moaddel, Nina Uller · ibiLAB · comp-minds research.</footer>
 </main>
 <script src="../models/model-data.js"></script>
 <script src="../js/blog.js"></script>

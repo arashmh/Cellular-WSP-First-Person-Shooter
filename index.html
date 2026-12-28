@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cellular Weight-Space Programming · First-Person Shooter</title>
-<meta name="description" content="A neural cellular automaton whose weights an AI agent programmed directly, with no training: 3,207 non-zero numbers run a playable 3D first-person shooter. Live demo.">
+<title>Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights</title>
+<meta name="description" content="A single 2D ReLU neural cellular automaton—3,207 non-zero weights, zero training—unifies game physics, shortest-path enemy AI, and shaded 3D perspective rendering across 3,584 identical cells. Live demo.">
 <link rel="icon" type="image/svg+xml" href="assets/favicon.svg">
 <style>
   :root { --bg: #f4f5f2; --ink: #22252a; --dim: #737780; --line: #d9dcd6; --card: #ffffff;
@@ -73,17 +73,19 @@
 <!-- cwsp-meta:start (for search engines and AI assistants; generated) -->
 <link rel="canonical" href="https://cellular-wsp-first-person-shooter.onrender.com/">
 <meta name="author" content="Arash Moaddel, Ashkan Moaddel, Nina Uller">
-<meta name="keywords" content="Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, programmed weights, no training, AI agent, Claude Code, interpretability">
-<meta property="og:title" content="Cellular Weight-Space Programming · First-Person Shooter">
+<meta name="keywords" content="Cellular World Models, Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, neural game engine, 3D rendering, mechanistic interpretability">
+<meta property="og:title" content="Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Cellular Weight-Space Programming · First-Person Shooter">
-<meta property="og:description" content="A neural cellular automaton whose weights an AI agent programmed directly, with no training: 3,207 non-zero numbers run a playable 3D first-person shooter. Live demo.">
+<meta property="og:site_name" content="Cellular World Models · comp-minds research">
+<meta property="og:description" content="A single 2D ReLU neural cellular automaton—3,207 non-zero weights, zero training—unifies game physics, shortest-path enemy AI, and shaded 3D perspective rendering across 3,584 identical cells. Live demo.">
 <meta property="og:url" content="https://cellular-wsp-first-person-shooter.onrender.com/">
-<meta property="og:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/viz_cover.jpg">
-<meta property="og:image:width" content="1036">
-<meta property="og:image:height" content="720">
+<meta property="og:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/fps-cellular-world-model-card.gif">
+<meta property="og:image:type" content="image/gif">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights. Animated walkthrough of grid creation, 26-step CA boot, live winning gameplay, and 16×16 internal world model.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/viz_cover.jpg">
+<meta name="twitter:image" content="https://cellular-wsp-first-person-shooter.onrender.com/assets/fps-cellular-world-model-card.gif">
 <script type="application/ld+json">
 {
  "@context": "https://schema.org",
@@ -91,7 +93,7 @@
   {
    "@type": "WebSite",
    "@id": "https://cellular-wsp-first-person-shooter.onrender.com/#website",
-   "name": "Cellular Weight-Space Programming · First-Person Shooter",
+   "name": "Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights",
    "url": "https://cellular-wsp-first-person-shooter.onrender.com/",
    "author": [
     {
@@ -112,7 +114,7 @@
    "@type": "SoftwareSourceCode",
    "@id": "https://cellular-wsp-first-person-shooter.onrender.com/#code",
    "name": "Cellular-WSP-First-Person-Shooter",
-   "description": "A neural cellular automaton whose weights an AI agent programmed directly, with no training: 3,207 non-zero numbers run a playable 3D first-person shooter. Live demo.",
+   "description": "A single 2D ReLU neural cellular automaton—3,207 non-zero weights out of 168,038 exported parameters, zero training—unifies game physics, 14-cell BFS enemy AI, and shaded 3D perspective rendering across 3,584 identical cells.",
    "codeRepository": "https://github.com/arashmh/Cellular-WSP-First-Person-Shooter",
    "programmingLanguage": "JavaScript",
    "runtimePlatform": "Web browser",
@@ -131,14 +133,14 @@
     "@id": "https://comp-minds-research.onrender.com/#cellular-weight-space-programming"
    },
    "url": "https://cellular-wsp-first-person-shooter.onrender.com/",
-   "dateModified": "2026-11-26",
-   "keywords": "Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, programmed weights, no training, AI agent, Claude Code, interpretability, first-person shooter, game engine, neural rendering",
+   "dateModified": "2026-12-28",
+   "keywords": "Cellular World Models, Cellular Weight-Space Programming, weight-space programming, neural cellular automaton, neural game engine, 3D rendering, mechanistic interpretability, first-person shooter",
+   "image": "https://cellular-wsp-first-person-shooter.onrender.com/assets/fps-cellular-world-model-card.gif",
    "subjectOf": {
     "@type": "ScholarlyArticle",
-    "headline": "Cellular Weight-Space Programming: 3,207 Numbers Run a 3D First Person Shooter",
+    "headline": "Cellular World Models: Simulating and Rendering a 3D First-Person Game in 3,207 Weights",
     "url": "https://comp-minds-research.onrender.com/fps/fps.html"
-   },
-   "creditText": "The weights were programmed directly in weight space by Claude Fable 5.2 (Anthropic), in Claude Code, with no training."
+   }
   },
   {
    "@type": "DefinedTerm",
@@ -210,8 +212,8 @@
 <a class="home" href="https://comp-minds-research.onrender.com" target="_blank" rel="noopener" title="comp-minds research: all articles">comp-minds<span class="arr" aria-hidden="true">&#8599;</span> <i>research</i></a>
 <main>
   <header>
-    <h1>Cellular Weight-Space Programming · First-Person Shooter</h1>
-    <p class="sub">A neural cellular automaton whose weights an AI agent programmed directly, with no training. <b>3,207 non-zero numbers</b>, run identically in each of 3,584 cells, are a <b>playable first-person shooter</b>: doors, enemies that hunt you, a line of fire, health and the 3D picture.</p>
+    <h1>Cellular World Models · 3D First-Person Game in 3,207 Weights</h1>
+    <p class="sub">A single 2D ReLU neural cellular automaton—<b>3,207 non-zero weights</b>, zero training—unifies game physics, 14-cell BFS enemy AI, doors, combat, health, and shaded 3D perspective rendering across <b>3,584 identical cells</b>.</p>
   </header>
   <div id="cards">
     <a class="card dark" href="viz/" target="_blank" rel="noopener">
